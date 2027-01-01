@@ -73,7 +73,24 @@ final class Store {
         return done(g) || (created != null && end < created) ? null : Long.valueOf(end);
     }
     /** The share of a goal's time that is used, from the day it was added to its deadline. */
-    float used(JSONObject g) { Long due = due(g), from = day(g, "created"); if (due == null) return 0; if (from == null) from = Math.min(start(), due); return due > from ? Math.min(1, Math.max(0, (today() - from) / (float) (due - from))) : 1; }
+    double used(JSONObject g) { Long due = due(g), from = day(g, "created"); if (due == null) return 0; if (from == null) from = Math.min(start(), due); return due > from ? Math.min(1, Math.max(0, (today() - from) / (double) (due - from))) : 1; }
+    private static int ticked(JSONArray steps) { int n = 0; for (int i = 0; i < steps.length(); i++) if (!steps.optJSONObject(i).isNull("on")) n++; return n; }
+    private static JSONArray steps(JSONObject g) { JSONArray a = g.optJSONArray("steps"); return a == null || a.length() == 0 ? null : a; }
+    private static String number(double x) { return x == Math.rint(x) ? String.valueOf((long) x) : String.valueOf(x); }
+    /** How much is done, 0 to 1, by steps or by a number. -1: the goal tracks neither. The same rules as in app.js. */
+    static double progress(JSONObject g) { JSONArray a = steps(g); double target = g.optDouble("target", 0); return a != null ? ticked(a) / (double) a.length() : target > 0 ? Math.min(1, Math.max(0, g.optDouble("at", 0) / target)) : -1; }
+    boolean behind(JSONObject g) { double p = progress(g); return !done(g) && due(g) != null && late(g) == 0 && p >= 0 && p < 1 && used(g) - p > 0.15; }
+    static String count(JSONObject g) { JSONArray a = steps(g); return a != null ? ticked(a) + " of " + a.length() : number(g.optDouble("at", 0)) + " of " + number(g.optDouble("target", 0)) + (g.isNull("unit") ? "" : " " + g.optString("unit")); }
+    /** The next step, or nothing. */
+    static String step(JSONObject g) { JSONArray a = steps(g); for (int i = 0; a != null && i < a.length(); i++) if (a.optJSONObject(i).isNull("on")) return a.optJSONObject(i).optString("w"); return ""; }
+    /** What to remind of today: 7 once 7 days or fewer are left, 0 on the last day, -1 nothing. A goal that was written later than that gets no first reminder. */
+    int remind(JSONObject g) {
+        Long due = due(g), created = day(g, "created");
+        if (done(g) || g.optBoolean("gone") || due == null) return -1;
+        long left = due - today();
+        if (left == 0) return created != null && created == today() ? -1 : 0;
+        return left > 0 && left <= 7 && (created == null || created <= due - 7) ? 7 : -1;
+    }
     long late(JSONObject g) { Long due = due(g); return due == null ? 0 : Math.max(0, (done(g) ? g.optLong("doneOn") : today()) - due); }
 
     /** The goals on the list, the nearest deadline first, the completed ones last. */
