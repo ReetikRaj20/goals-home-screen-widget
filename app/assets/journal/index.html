@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Goal journal</title>
+<meta name="claude:search" content="A private journal for long term goals. Each goal is a page of text, tables, pictures and attached files, set to short, mid or long term. A monthly photo log keeps progress pictures by angle, and two months can be compared side by side. White and charcoal with one blue accent; also a progress photo tracker or goal planner.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16181d);--ink:light-dark(#15181e,#f2f4f7);--soft:light-dark(#586170,#a6aebb);--box:light-dark(#e8ecf2,#282c34);--blue:light-dark(#1f5fd6,#7fb0ff);--on:light-dark(#fff,#0b1b33);--red:light-dark(#b42318,#ff9c8f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Roboto,Inter,system-ui,sans-serif;overflow-x:clip}
+main,header div{max-width:960px;margin:auto;padding-inline:max(16px,3vw)}
+h1{font-size:34px;line-height:1.05;margin:0}h2{font-size:25px;line-height:1.15;margin:0}h3{font-size:17px;margin:0}
+p{margin:0;max-width:68ch;white-space:pre-wrap;overflow-wrap:anywhere}small,.s{font-size:14px;color:var(--soft)}
+button,.b{font:600 15px/1.2 inherit;font-family:inherit;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:var(--box);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+button.on,button.go,.b.go{background:var(--blue);color:var(--on)}button.del{color:var(--red)}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input,select,textarea{font:16px/1.45 inherit;font-family:inherit;width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--soft);border-radius:10px;background:var(--bg);color:var(--ink)}
+textarea{min-height:150px;resize:vertical}label{display:grid;gap:4px;font-size:14px;color:var(--soft)}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}.b:focus-within{outline:3px solid var(--blue)}
+.r{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sp{justify-content:space-between}
+[hidden]{display:none!important}
+table{border-collapse:collapse;width:100%;font-size:15px}th{text-align:start;font-weight:600;color:var(--soft);font-size:14px}td,th{padding:9px 12px 9px 0;border-bottom:1px solid var(--box);vertical-align:top}td:first-child{font-weight:600}
+.scroll{overflow-x:auto}
+img,video{max-width:100%;display:block;border-radius:12px;background:var(--box)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:22px 0 0}header .r{margin-top:14px}
+main{padding-block:22px 70px;display:grid;gap:30px}
+#msg{background:var(--box);border-radius:12px;padding:12px 14px}
+</style>
+<header><div>
+<h1>Goal journal</h1>
+<nav class="r"><button id="t-plan">Goals</button><button id="t-photos">Monthly photos</button></nav>
+</div></header>
+<main>
+<p id="msg" role="status">Loading your journal…</p>
+
+<section id="plan" hidden>
+<style>
+#plan{display:grid;gap:34px}
+article{display:grid;gap:18px}.term{color:var(--blue);font-weight:600;font-size:15px}
+.blk{display:grid;gap:8px}.blk>.r{justify-content:space-between}.blk .e{min-height:36px;padding:0 12px;font-size:14px}
+.form{background:var(--box);border-radius:16px;padding:16px;display:grid;gap:12px}.form button{background:var(--bg)}.form button.go{background:var(--blue)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+</style>
+<div class="r" id="goalnav"></div>
+<div id="goal"></div>
+</section>
+
+<section id="photos" hidden>
+<style>
+#photos{display:grid;gap:26px}
+#cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px}#cmp figure{margin:0;display:grid;gap:8px}#cmp img,.none{width:100%;aspect-ratio:3/4;object-fit:cover}
+.none{border-radius:12px;background:var(--box);display:grid;place-items:center;color:var(--soft);font-size:14px;text-align:center;padding:10px}
+.hide img{filter:blur(28px);clip-path:inset(0 round 12px)}
+.mon{display:grid;gap:10px}.strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}.strip figure{margin:0;display:grid;gap:4px}.strip img{width:100%;aspect-ratio:3/4;object-fit:cover}
+</style>
+<div class="r sp"><h2>Compare</h2><button id="blur"></button></div>
+<div id="cmp"><figure><select id="ca" aria-label="First photo"></select><div id="pa"></div></figure><figure><select id="cb" aria-label="Second photo"></select><div id="pb"></div></figure></div>
+<form class="form" id="add">
+<h3>Add a photo</h3>
+<div class="two">
+<label>Month<input type="month" id="f-month" required></label>
+<label>View<select id="f-view"><option>Front</option><option>Side</option><option>Back</option><option>Goal picture</option><option>Other</option></select></label>
+<label>Weight, kg (optional)<input id="f-kg" inputmode="decimal"></label>
+<label>Waist, cm (optional)<input id="f-cm" inputmode="decimal"></label>
+</div>
+<div class="r"><label class="b go" style="font-size:15px;color:var(--on)">Choose photo<input type="file" id="f-file" accept="image/*"></label><small>Same light and distance each month makes changes easier to see.</small></div>
+</form>
+<div id="months" style="display:grid;gap:28px"></div>
+</section>
+</main>
+<script>
+{
+// Storage: on claude.ai the page's own private database; anywhere else this browser's IndexedDB.
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const say=t=>{$('msg').hidden=!t;$('msg').textContent=t||''};
+const TERMS={short:'Short term',mid:'Mid term',long:'Long term',all:'All terms'};
+const SAMPLE={id:'sample',sample:true,name:'Example goal',term:'long',order:0,blocks:[{t:'text',h:'Why',v:'Write what you want and how you will know that you got there.'},{t:'table',h:'Steps',v:'Phase | When | Target\nStart | Months 1–3 | Build the habit\nGrow | Months 4–9 | Do a little more\nKeep | Months 10–12 | Hold the level'}]};
+let goals=[],photos=[],open=null,edit=null,adding=null,armed=null,store,ready={};
+const local=async()=>{
+  const d=await new Promise((ok,no)=>{const r=indexedDB.open('goal-journal',1);r.onupgradeneeded=()=>{r.result.createObjectStore('docs');r.result.createObjectStore('files')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+  const run=(s,m,f)=>new Promise((ok,no)=>{const q=f(d.transaction(s,m).objectStore(s));q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}),subs={},urls={};
+  const all=async c=>{const r=IDBKeyRange.bound(c+'/',c+'/\uffff'),[k,v]=[await run('docs','readonly',s=>s.getAllKeys(r)),await run('docs','readonly',s=>s.getAll(r))];
+    for(const x of v)for(const id of[x.file,...(x.blocks||[]).map(b=>b.file)])if(id&&!urls[id]){const b=await run('files','readonly',s=>s.get(id));if(b)urls[id]=URL.createObjectURL(b)}
+    subs[c](v.map((x,i)=>({...x,id:k[i].slice(c.length+1)})))};
+  return{watch:(c,f)=>{subs[c]=f;return all(c)},put:async(c,id,x)=>{await run('docs','readwrite',s=>s.put(x,c+'/'+id));await all(c)},del:async(c,id)=>{await run('docs','readwrite',s=>s.delete(c+'/'+id));await all(c)},
+    up:async b=>{const id=uid();await run('files','readwrite',s=>s.put(b,id));return id},rm:id=>run('files','readwrite',s=>s.delete(id)),url:id=>urls[id]||''};
+};
+const cloud=async()=>{
+  const db=await claude.use('db'),as=await claude.use('assets');if(!db)throw{message:'Open this page while signed in to see your journal.'};
+  return{watch:(c,f)=>db.collection(c).onSnapshot(s=>{if(s.metadata.fromCache&&s.empty)return;f(s.docs.map(d=>({...d.data(),id:d.id})))},e=>say('Your journal can’t be reached now ('+e.code+'). Close and open the page again.')),
+    put:(c,id,x)=>db.doc(c+'/'+id).set(x),del:(c,id)=>db.doc(c+'/'+id).delete(),
+    up:async b=>{if(!as)throw{message:'Files can’t be added in this view.'};return(await as.upload(b)).id},rm:id=>as?.delete(id),url:id=>'/_blob/'+encodeURIComponent(id)};
+};
+const guard=f=>async(...a)=>{try{await f(...a)}catch(e){say('Not saved: '+(e?.message||e?.code||e))}};
+const clean=({id,...x})=>x,save=g=>store.put('goals',g.id,clean(g));
+// Photos are made smaller and lose their location data before they are saved
+const shrink=async f=>{const b=await createImageBitmap(f,{imageOrientation:'from-image'}),k=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return new Promise((ok,no)=>c.toBlob(x=>x?ok(x):no({message:'this picture can’t be read'}),'image/jpeg',.86))};
+
+const table=v=>{const r=v.split('\n').filter(x=>x.trim()).map(x=>x.split('|').map(c=>esc(c.trim())));if(!r.length)return'';const[h,...b]=r;return`<div class="scroll"><table><thead><tr>${h.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${b.map(x=>`<tr>${x.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`};
+const body=b=>b.t==='table'?table(b.v):b.t==='file'?(/^image/.test(b.type)?`<img alt="${esc(b.h)}" src="${esc(store.url(b.file))}">`:/^video/.test(b.type)?`<video controls src="${esc(store.url(b.file))}"></video>`:`<a class="b" href="${esc(store.url(b.file))}" target="_blank" rel="noopener">Open ${esc(b.h)}</a>`):`<p>${esc(b.v)}</p>`;
+const form=(b,i)=>`<form class="form" data-save="${i}"><label>Heading<input id="e-h" value="${esc(b.h)}" maxlength="80"></label>${b.t==='file'?'':`<label>${b.t==='table'?'One row per line, with | between columns. The first line is the heading row.':'Text'}<textarea id="e-v">${esc(b.v)}</textarea></label>`}<div class="r"><button class="go">Save</button><button type="button" data-do="cancel">Cancel</button>${i<0?'':`<button type="button" data-do="up" data-i="${i}" ${i?'':'disabled'}>Move up</button><button type="button" class="del" data-do="rmb" data-i="${i}">${armed==='b'+i?'Tap again to delete':'Delete'}</button>`}</div></form>`;
+const gform=g=>`<form class="form" data-goal="${g?esc(g.id):''}"><div class="two"><label>Goal<input id="g-n" required maxlength="60" value="${esc(g?.name)}"></label><label>Term<select id="g-t">${Object.entries(TERMS).map(([k,v])=>`<option value="${k}" ${k===g?.term?'selected':''}>${v}</option>`).join('')}</select></label></div><div class="r"><button class="go">Save</button><button type="button" data-do="cancel">Cancel</button>${g?`<button type="button" class="del" data-do="rmg">${armed==='g'?'Tap again to delete the goal':'Delete goal'}</button>`:''}</div></form>`;
+const list=()=>goals.length?[...goals].sort((a,b)=>(a.order||0)-(b.order||0)):[SAMPLE],cur=()=>list().find(g=>g.id===open)||list()[0];
+const drawGoal=()=>{
+  const g=cur();
+  $('goalnav').innerHTML=list().map(x=>`<button data-open="${esc(x.id)}" class="${x.id===g.id?'on':''}">${esc(x.name)}</button>`).join('')+'<button data-do="newg">New goal</button>';
+  $('goal').innerHTML=edit==='newg'?gform():`<article><div><div class="r sp"><h2>${esc(g.name)}</h2>${g.sample?'':'<button data-do="editg">Edit</button>'}</div><span class="term">${TERMS[g.term]||''}</span>${g.sample?' <small>An example. It goes once you add a goal.</small>':''}</div>${edit==='goal'?gform(g):''}
+  ${g.blocks.map((b,i)=>edit===i?form(b,i):`<div class="blk"><div class="r"><h3>${esc(b.h)}</h3>${g.sample?'':`<button class="e" data-do="edit" data-i="${i}" aria-label="Edit ${esc(b.h)}">Edit</button>`}</div>${body(b)}</div>`).join('')}
+  ${adding?form({t:adding,h:'',v:''},-1):g.sample?'':'<div class="r"><button data-do="text">Add text</button><button data-do="table">Add table</button><label class="b" style="font-size:15px;color:var(--ink)">Attach picture or file<input type="file" id="attach" accept="image/*,video/mp4,video/webm,application/pdf,text/plain,text/csv,text/markdown"></label></div>'}</article>`;
+};
+const mName=m=>{const[y,n]=m.split('-');return new Date(+y,n-1,1).toLocaleDateString(undefined,{month:'long',year:'numeric'})},pName=p=>p.view==='Goal picture'?p.view:mName(p.month)+', '+p.view.toLowerCase();
+const meas=p=>[p.kg&&p.kg+' kg',p.cm&&p.cm+' cm waist'].filter(Boolean).join(' · ');
+let hidden=true;try{hidden=localStorage.getItem('gj-show')!=='1'}catch{}
+const drawCmp=()=>{for(const[s,d]of[['ca','pa'],['cb','pb']]){const p=photos.find(x=>x.id===$(s).value);$(d).innerHTML=p?`<img alt="${esc(pName(p))}" src="${esc(store.url(p.file))}"><small>${esc(meas(p))}</small>`:'<div class="none">Add photos to compare them here</div>'}};
+const drawPhotos=()=>{
+  $('photos').classList.toggle('hide',hidden);$('blur').textContent=hidden?'Show photos':'Hide photos';
+  const ps=[...photos].sort((a,b)=>b.month.localeCompare(a.month)||a.view.localeCompare(b.view)),real=ps.filter(p=>p.view!=='Goal picture'),goal=ps.find(p=>p.view==='Goal picture'),last=real.find(p=>p.view==='Front')||real[0],same=real.filter(p=>p.view===last?.view);
+  const keep=[$('ca').value,$('cb').value],opt=ps.map(p=>`<option value="${esc(p.id)}">${esc(pName(p))}</option>`).join('')||'<option value="">No photos yet</option>';
+  for(const[i,s]of['ca','cb'].entries()){$(s).innerHTML=opt;const want=ps.some(p=>p.id===keep[i])&&keep[i]!==''?keep[i]:i?(same.length>1?last:goal||last)?.id:(same.length>1?same.at(-1):last)?.id;if(want)$(s).value=want}
+  drawCmp();
+  const by={};for(const p of ps)(by[p.view==='Goal picture'?'goal':p.month]??=[]).push(p);
+  $('months').innerHTML=Object.entries(by).map(([m,l])=>`<div class="mon"><h2>${m==='goal'?'Goal picture':esc(mName(m))}</h2><div class="strip">${l.map(p=>`<figure><img loading="lazy" alt="${esc(pName(p))}" src="${esc(store.url(p.file))}"><div class="r sp"><small>${esc(p.view)}</small><button class="del" data-rmp="${esc(p.id)}" aria-label="Delete ${esc(pName(p))}">${armed===p.id?'Sure?':'Delete'}</button></div><small>${esc(meas(p))}</small></figure>`).join('')}</div></div>`).join('');
+};
+const draw=()=>{const ph=location.hash==='#photos';$('plan').hidden=ph;$('photos').hidden=!ph;$('t-plan').classList.toggle('on',!ph);$('t-photos').classList.toggle('on',ph);ph?drawPhotos():drawGoal()};
+const done=()=>{edit=adding=armed=null;drawGoal()};
+
+$('t-plan').onclick=()=>{location.hash='plan'};$('t-photos').onclick=()=>{location.hash='photos'};addEventListener('hashchange',()=>store&&draw());
+$('blur').onclick=()=>{hidden=!hidden;try{localStorage.setItem('gj-show',hidden?'0':'1')}catch{}drawPhotos()};
+$('ca').onchange=$('cb').onchange=drawCmp;
+const now=new Date();$('f-month').value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+$('add').onsubmit=e=>e.preventDefault();
+$('f-file').onchange=guard(async e=>{const f=e.target.files[0];if(!f||!store)return;const month=$('f-month').value;if(!/^\d{4}-\d{2}$/.test(month)){e.target.value='';return say('Pick a month first, like 2027-01.')}say('Saving the photo…');const file=await store.up(await shrink(f));await store.put('photos',uid(),{month,view:$('f-view').value,kg:$('f-kg').value.trim(),cm:$('f-cm').value.trim(),file,added:Date.now()});e.target.value='';say('Photo saved.');setTimeout(()=>say(''),2500)});
+$('months').onclick=guard(async e=>{const id=e.target.closest('[data-rmp]')?.dataset.rmp;if(!id)return;if(armed!==id){armed=id;return drawPhotos()}const p=photos.find(x=>x.id===id);armed=null;await store.del('photos',id);await store.rm(p.file)});
+$('plan').onclick=guard(async e=>{const o=e.target.closest('[data-open]');if(o){open=o.dataset.open;return done()}
+  const b=e.target.closest('[data-do]');if(!b)return;const a=b.dataset.do,i=+b.dataset.i,g=cur();
+  if(a==='cancel')return done();
+  if(a==='newg'||a==='editg'){done();edit=a==='newg'?a:'goal';return drawGoal()}
+  if(a==='edit'){done();edit=i;return drawGoal()}
+  if(a==='text'||a==='table'){done();adding=a;drawGoal();return $('e-h').focus()}
+  if(a==='up'){const l=[...g.blocks];[l[i-1],l[i]]=[l[i],l[i-1]];edit=i-1;return save({...g,blocks:l})}
+  if(a==='rmb'){if(armed!=='b'+i){armed='b'+i;b.textContent='Tap again to delete';return}const x=g.blocks[i];edit=armed=null;await save({...g,blocks:g.blocks.filter((_,k)=>k!==i)});if(x.file)await store.rm(x.file)}
+  if(a==='rmg'){if(armed!=='g'){armed='g';b.textContent='Tap again to delete the goal';return}edit=armed=open=null;await store.del('goals',g.id);for(const x of g.blocks)if(x.file)await store.rm(x.file)}
+});
+$('plan').onsubmit=guard(async e=>{e.preventDefault();const f=e.target,g=cur();
+  if('goal'in f.dataset){const name=$('g-n').value.trim(),term=$('g-t').value;if(!name)return;const n=f.dataset.goal?{...g,name,term}:{id:uid(),name,term,order:Date.now(),blocks:[]};open=n.id;edit=null;return save(n)}
+  const i=+f.dataset.save,old=i<0?{t:adding}:g.blocks[i],b={...old,h:$('e-h').value.trim()||'Note'};if(b.t!=='file')b.v=$('e-v').value;edit=adding=null;await save({...g,blocks:i<0?[...g.blocks,b]:g.blocks.map((x,k)=>k===i?b:x)})});
+$('plan').onchange=guard(async e=>{if(e.target.id!=='attach')return;const f=e.target.files[0];if(!f)return;const g=cur();say('Saving the file…');const pic=/^image\/(?!gif|svg)/.test(f.type),data=pic?await shrink(f):f,file=await store.up(data);await save({...g,blocks:[...g.blocks,{t:'file',h:f.name.replace(/\.\w+$/,'').slice(0,80),type:data.type,file}]});say('')});
+
+(async()=>{
+  const slow=setTimeout(()=>say('Your journal can’t be reached yet. It will show as soon as it answers.'),10000);
+  try{store=await(window.claude?.use?cloud():local());
+    const got=k=>{ready[k]=1;if(ready.g&&ready.p){clearTimeout(slow);if(/^(Loading|Your journal)/.test($('msg').textContent))say('')}};
+    store.watch('goals',l=>{goals=l.map(g=>({...g,blocks:g.blocks||[]}));got('g');if(location.hash!=='#photos'&&!document.activeElement?.closest?.('.form textarea,.form input'))drawGoal()});
+    store.watch('photos',l=>{photos=l;got('p');if(location.hash==='#photos')drawPhotos()});
+    draw();
+  }catch(e){clearTimeout(slow);say(e?.message||'This browser can’t keep the journal. Try without private browsing.')}
+})();
+}
+</script>
+</body>
+</html>
