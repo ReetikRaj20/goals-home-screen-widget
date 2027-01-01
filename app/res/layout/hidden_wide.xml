@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:background="@drawable/card" android:padding="20dp" android:baselineAligned="false">
+    <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="42" android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="32dp" android:gravity="center_vertical">
+        <TextView android:id="@+id/week" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="15sp" android:textColor="@color/soft" android:maxLines="1" />
+        <ImageView android:id="@+id/eye" android:layout_width="32dp" android:layout_height="32dp" android:layout_marginEnd="-6dp" android:padding="6dp" android:src="@drawable/eye_off" android:contentDescription="@string/show" />
+    </LinearLayout>
+    <FrameLayout android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
+    <TextView android:id="@+id/day" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="48sp" android:textColor="@color/ink" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:textStyle="bold" />
+    <TextView android:id="@+id/month" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="17sp" android:textColor="@color/ink" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:textStyle="bold" android:layout_marginTop="4dp" />
+    </LinearLayout>
+    <FrameLayout android:layout_width="20dp" android:layout_height="1dp" />
+    <FrameLayout android:id="@+id/dots" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="58">
+        <ImageView android:id="@+id/dots_ahead" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:tint="@color/track" android:importantForAccessibility="no" />
+        <ImageView android:id="@+id/dots_past" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:tint="@color/past" android:importantForAccessibility="no" />
+        <ImageView android:id="@+id/dots_today" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:tint="@color/blue" android:importantForAccessibility="no" />
+        <ImageView android:id="@+id/dots_ring" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:tint="@color/ink" android:importantForAccessibility="no" />
+    </FrameLayout>
+</LinearLayout>
