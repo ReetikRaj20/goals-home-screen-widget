@@ -31,6 +31,7 @@ public class Rows extends RemoteViewsService {
         private final boolean narrow, cut, low, flat;
         private final int room;
         private final float type;
+        private String beside = "";
         private Store s;
         private List<JSONObject> goals = new ArrayList<>();
         private JSONArray rows;
@@ -84,6 +85,7 @@ public class Rows extends RemoteViewsService {
             if (past()) line = late > 0 ? join(over, narrow ? "" : title) : narrow && !title.isEmpty() ? title : join(title, Store.NAMES[Store.index(g.optString("term"))]);
             else if (done) line = late > 0 ? join(narrow ? "" : title, over) : join(narrow ? "" : title, (narrow || title.isEmpty() ? "Done " : "done ") + Widget.date(g.optLong("doneOn"), narrow));
             else line = title;
+            beside = "";
             Long due = s.due(g);
             if (!past() && !done && due != null) {
                 String dates = join(title, (g.isNull("created") ? "by " : Widget.date(g.optLong("created"), true) + " – ") + Widget.date(due, true)), time = time(due, late, false);
@@ -96,7 +98,7 @@ public class Rows extends RemoteViewsService {
             see(v, !past(), R.id.tick);
             v.setImageViewResource(R.id.tick, done ? R.drawable.done : late > 0 ? R.drawable.overdue : R.drawable.ring);
             v.setContentDescription(R.id.tick, (done ? "Done: " : late > 0 ? "Overdue: " : "Not done: ") + words);
-            words(v, done && !past() ? R.id.struck : R.id.words, words);
+            words(v, done && !past() ? R.id.struck : R.id.words, beside + words);
             v.setInt(R.id.struck, "setPaintFlags", Paint.ANTI_ALIAS_FLAG | Paint.STRIKE_THRU_TEXT_FLAG);
             if (past()) { String on = Widget.date(g.optLong("doneOn"), narrow), wrote = g.isNull("created") ? "" : Widget.date(g.optLong("created"), narrow); text(v, R.id.dates, wrote.isEmpty() ? "Done " + on : narrow ? wrote + " – " + on : "Written " + wrote + " · done " + on); if (low && late > 0) see(v, false, R.id.dates); } else see(v, false, R.id.dates);
             see(v, cut, R.id.cross); see(v, false, R.id.undo);
@@ -131,8 +133,21 @@ public class Rows extends RemoteViewsService {
             if (done < 0 || low) return;
             boolean slow = s.behind(g);
             String step = Store.step(g);
-            String brief = Store.count(g).replaceFirst("^(\\S+) of (\\S+).*", "$1/$2");
-            v.setTextViewText(R.id.work, !narrow || !slow ? join(Store.count(g), step) : fits(brief, "Behind") ? brief : "");
+            // the next step gets a box, a number gets a +, and what was just tapped gets Undo
+            boolean counts = g.optDouble("target", 0) > 0 && !Store.stepped(g), open = done < 1, undo = Store.undoable(g);
+            int id = g.optInt("id");
+            float free = width() - (open ? counts ? 32 : 30 : 0) - (undo ? 32 : 0), letter = 6.8f * type;
+            String full = Store.count(g), brief = full.replaceFirst("^(\\S+) of (\\S+).*", "$1/$2"), say;
+            if (slow && (brief.length() + 6) * letter + 10 > free) slow = false; // the slider still shows it
+            if (slow) free -= 6 * letter + 10;
+            if (!open) say = Store.stepped(g) ? full.length() * letter + 11 * letter > free ? "All done" : full + " steps done" : full;
+            else if (!step.isEmpty()) say = (step.length() + full.length() + 3) * letter <= free ? step + " · " + full : (step.length() * letter <= free || free >= 9 * letter) ? step : brief.length() * letter <= free ? brief : "";
+            else say = full.length() * letter <= free ? full : brief.length() * letter <= free + 4 ? brief : "";
+            if (say.isEmpty()) beside = brief + " · "; // no room here: the count goes before the goal's name
+            v.setTextViewText(R.id.work, say);
+            see(v, open && !counts, R.id.step); see(v, open && counts, R.id.more); see(v, undo, R.id.unstep);
+            v.setContentDescription(R.id.step, "Step done: " + step); v.setContentDescription(R.id.more, "One more: " + g.optString("words")); v.setContentDescription(R.id.unstep, "Undo the last step: " + g.optString("words"));
+            v.setOnClickFillInIntent(R.id.step, act("more", id)); v.setOnClickFillInIntent(R.id.more, act("more", id)); v.setOnClickFillInIntent(R.id.unstep, act("less", id));
             see(v, true, R.id.work_line); see(v, slow, R.id.behind);
         }
 
