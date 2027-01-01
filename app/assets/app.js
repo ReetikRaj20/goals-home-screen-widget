@@ -29,7 +29,9 @@ const days = n => n + (n === 1 ? ' day' : ' days');
 
 let S, view = 'goals', tab = null, page = null, undo = null, timer;
 const fresh = () => ({ v: 1, items: [], ends: { short: null, mid: null, long: null }, start: null, began: today(), term: 'short', hidden: false, next: 1, plan: PLAN });
-const load = () => { let s = null; try { s = JSON.parse(phone.get()); } catch { /* first start */ } S = { ...fresh(), ...s }; S.began ??= today(); };
+const load = () => { let s = null; try { s = JSON.parse(phone.get()); } catch { /* first start */ } S = { ...fresh(), ...s }; S.began ??= today(); settle(); };
+// What the widget took off a list is final once the app opens
+const settle = () => { S.items = S.items.filter(g => !g.gone).map(({ filed, gone, ...g }) => (filed ? { ...g, old: true } : g)); };
 const end = k => S.ends[k] ?? (S.start ?? S.began) + TERMS[k][1];
 // The deadline. It stays once it is missed or the goal is done, so a new end date does not wipe the flag.
 const due = g => (g.by != null ? g.by : g.due != null && (g.doneOn != null || g.due < today()) ? g.due : g.doneOn != null || (g.created != null && end(g.term) < g.created) ? null : end(g.term));
@@ -130,7 +132,7 @@ $('journal').addEventListener('load', () => $('journal').contentDocument?.addEve
 // Called by the phone
 const App = window.App = {
   resume() { load(); draw(); }, unlocked() { S.hidden = false; save(); },
-  open(what) { if (S.hidden) return phone.unlock(); close(); if (what === 'plan' || what === 'journal') view = what; else { view = 'goals'; tab = what === 'history' ? what : null; } draw(); if (what === 'add') goalSheet(); },
+  open(what) { if (S.hidden) return phone.unlock(); close(); if (what === 'plan' || what === 'journal') view = what; else { view = 'goals'; tab = what === 'history' ? what : null; } draw(); if (what.startsWith('add')) goalSheet(null, what.slice(4)); },
   back() { if (!$('shade').hidden) { close(); return true; } if (S.hidden) return false; if (view !== 'goals' || tab === 'history') { view = 'goals'; tab = null; draw(); return true; } return false; },
   async saveReady(ok) { if (!ok) return; try { await backup(s => { for (let i = 0, j; i < s.length; i = j) { j = Math.min(s.length, i + 5e5); if (/[\uD800-\uDBFF]/.test(s[j - 1])) j++; phone.saveChunk(s.slice(i, j)); } }); snack(phone.saveEnd() === false ? 'The backup was not saved. Check the free space.' : 'Backup saved.'); } catch (e) { phone.saveEnd(); snack('The backup failed: ' + e.message); } },
   say: t => snack(t), backup, restore,
