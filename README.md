@@ -52,9 +52,15 @@ The **Body** tab is a journal of your body over time, not of your goals. Once a 
 
 ## Plan
 
-The **Plan** tab opens on today's page.
+The **Plan** tab opens on the page that fits today. A page can belong to days of the week, to months of the year, or to both.
 
-![A gym day, a study day and an evening routine](docs/plan.svg)
+![A gym day, a study day and a page for January](docs/plan.svg)
+
+| The page is for | Good for |
+|---|---|
+| Mondays | A gym or study day |
+| January | The focus of a month |
+| Mondays, November to February | A winter routine that replaces the usual Monday |
 
 ## Install
 
