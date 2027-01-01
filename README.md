@@ -32,8 +32,8 @@ You need Android 8 or later.
 | Set the usual end date of a term, save or restore a backup | Open the settings |
 
 - **Progress:** the knob is today and the filled part is what you have done. If the fill trails the knob, the goal says **Behind**.
-- **Weekly review:** on Sunday the app goes through your open goals one by one: keep, move the date, done or drop. Your answers go into the journal.
-- **Reminders:** if you turn them on, you get one notification when 7 days are left, one on the last day, and one on Sunday for the review. The slider also turns amber in the last 7 days and red when a goal is overdue.
+- **Weekly review:** once a week the app goes through your open goals one by one: keep, move the date, done or drop. Your answers go into the journal.
+- **Reminders:** if you turn them on, you get one notification when 7 days are left, one on the last day, and one for the weekly review. Pick the day and time in the settings. The slider also turns amber in the last 7 days and red when a goal is overdue.
 - **Fits:** the app and the widget follow the text size that you set on your phone.
 - **Linked:** the app and its widget share the same goals, so a change in one shows in the other.
 - **Private:** no account and no ads, and the app can't reach the internet. It asks only to send notifications, and only if you turn reminders on.
