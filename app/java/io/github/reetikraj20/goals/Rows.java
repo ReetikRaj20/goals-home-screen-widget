@@ -19,6 +19,8 @@ public class Rows extends RemoteViewsService {
         {{"Academic", "Finish a course"}, {"Career", "Learn a skill"}, {"Health", "Run 5 km"}},
         {{"Academic", "Get my degree"}, {"Career", "Find a job I love"}, {"Relationship", "Family time"}},
     };
+    private static final int SOON = 7; // from this many days left, the slider reminds in another color
+    private static final int[] BARS = {R.id.bar, R.id.bar_soon, R.id.bar_late}, DAYS = {R.id.days, R.id.days_soon, R.id.days_late}, DOTS = {R.drawable.dot, R.drawable.dot_soon, R.drawable.dot_late};
     @Override public RemoteViewsFactory onGetViewFactory(Intent i) {
         String[] p = (i.getData() == null ? "short/140" : i.getData().getSchemeSpecificPart()).split("/");
         return new Factory(getApplicationContext(), p[0], Integer.parseInt(p[1]), p.length > 2);
@@ -28,12 +30,13 @@ public class Rows extends RemoteViewsService {
         private final Context c;
         private final String view;
         private final boolean narrow, cut, low;
+        private final int room;
         private Store s;
         private List<JSONObject> goals = new ArrayList<>();
         private JSONArray rows;
 
         /** room: the width of the list in dp. low: there is room for two lines only */
-        Factory(Context c, String view, int room, boolean low) { this.c = c; this.low = low; this.view = view; narrow = room < 190; cut = room >= 135; }
+        Factory(Context c, String view, int room, boolean low) { this.c = c; this.low = low; this.room = room; this.view = view; narrow = room < 190; cut = room >= 135; }
         @Override public void onCreate() { onDataSetChanged(); }
         @Override public void onDataSetChanged() {
             s = new Store(c);
@@ -55,6 +58,7 @@ public class Rows extends RemoteViewsService {
             RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.goal_row);
             if (low) v.setViewPadding(R.id.row, 0, 0, 0, 0);
             for (int id : new int[] {R.id.words, R.id.struck, R.id.pale}) v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, narrow ? 13 : 15);
+            see(v, false, R.id.slider, R.id.days, R.id.days_soon, R.id.days_late);
             if (examples()) {
                 String[] e = EXAMPLES[Store.index(view)][i];
                 v.setImageViewResource(R.id.tick, R.drawable.add_circle);
@@ -75,14 +79,19 @@ public class Rows extends RemoteViewsService {
                 return v;
             }
             long late = s.late(g);
-            String title = g.isNull("title") ? "" : g.optString("title"), over = late + (late == 1 ? " day late" : " days late"), line;
+            String title = g.isNull("title") ? "" : g.optString("title"), over = late > 0 ? Store.span(s.due(g), done ? g.optLong("doneOn") : Store.today(), true) + " late" : "", line;
             if (past()) line = late > 0 ? join(over, narrow ? "" : title) : narrow && !title.isEmpty() ? title : join(title, Store.NAMES[Store.index(g.optString("term"))]);
-            else if (late > 0) line = done ? join(narrow ? "" : title, over) : join("Overdue", narrow ? "" : title);
-            else if (done) line = join(narrow ? "" : title, (narrow || title.isEmpty() ? "Done " : "done ") + Widget.date(g.optLong("doneOn"), narrow));
-            else if (!g.isNull("by")) line = join(narrow ? "" : title, (narrow || title.isEmpty() ? "By " : "by ") + Widget.date(g.optLong("by"), narrow));
-            else line = g.isNull("created") || (narrow && !title.isEmpty()) ? title : join(title, (title.isEmpty() ? "Added " : "added ") + Widget.date(g.optLong("created"), narrow));
+            else if (done) line = late > 0 ? join(narrow ? "" : title, over) : join(narrow ? "" : title, (narrow || title.isEmpty() ? "Done " : "done ") + Widget.date(g.optLong("doneOn"), narrow));
+            else line = title;
+            Long due = s.due(g);
+            if (!past() && !done && due != null) {
+                String dates = join(title, (g.isNull("created") ? "by " : Widget.date(g.optLong("created"), true) + " – ") + Widget.date(due, true)), time = time(due, late, false);
+                if (!fits(title, time)) time = time(due, late, true); // "11m 20d" where the full words have no room
+                line = !narrow && fits(dates, time) ? dates : fits(title, time) ? title : "";
+                slider(v, g, time, due - Store.today(), late);
+            }
             boolean only = low && !(past() && late > 0);
-            if (late > 0) { text(v, R.id.late, line); see(v, !only, R.id.late_line); see(v, done, R.id.flag); see(v, false, R.id.meta); } else { text(v, R.id.meta, only ? "" : line); see(v, false, R.id.late_line); }
+            if (late > 0 && (done || past())) { text(v, R.id.late, line); see(v, !only, R.id.late_line); see(v, false, R.id.meta); } else { text(v, R.id.meta, only ? "" : line); see(v, false, R.id.late_line); }
             see(v, !past(), R.id.tick);
             v.setImageViewResource(R.id.tick, done ? R.drawable.done : late > 0 ? R.drawable.overdue : R.drawable.ring);
             v.setContentDescription(R.id.tick, (done ? "Done: " : late > 0 ? "Overdue: " : "Not done: ") + words);
@@ -94,6 +103,24 @@ public class Rows extends RemoteViewsService {
             v.setOnClickFillInIntent(R.id.tick, act("toggle", id)); v.setOnClickFillInIntent(R.id.cross, act(key, id));
             v.setOnClickFillInIntent(R.id.row, new Intent().putExtra("do", past() ? "history" : "goals"));
             return v;
+        }
+
+        private int width() { return room - 32 - (cut ? 32 : 0); }
+        /** Do the two texts of a row's first line fit beside each other? */
+        private boolean fits(String a, String b) { return a.length() * 6.6f + 8 + b.length() * 7.2f <= width(); }
+        private String time(long due, long late, boolean brief) { long today = Store.today(); return late > 0 ? Store.span(due, today, brief) + (brief && narrow ? " over" : " overdue") : due == today ? "Last day" : Store.span(today, due, brief) + (brief && narrow ? "" : " left"); }
+
+        /** The goal's own slider and days left. */
+        private void slider(RemoteViews v, JSONObject g, String text, long left, long late) {
+            int kind = late > 0 ? 2 : left <= SOON ? 1 : 0, width = width();
+            v.setTextViewText(DAYS[kind], text);
+            float used = late > 0 ? 1 : s.used(g), shift = Math.max(0, width - 14) * used;
+            see(v, true, R.id.slider, DAYS[kind]);
+            for (int i = 0; i < 3; i++) see(v, i == kind, BARS[i]);
+            v.setProgressBar(BARS[kind], 1000, late > 0 ? 1000 : Math.round(1000 * (shift + 7) / Math.max(1, width)), false);
+            v.setImageViewResource(R.id.dot, DOTS[kind]);
+            v.setViewPadding(R.id.shift, Math.round(shift * c.getResources().getDisplayMetrics().density), 0, 0, 0);
+            v.setInt(R.id.words, "setMaxLines", low ? 1 : 2);
         }
 
         private RemoteViews plan(JSONArray r) {
