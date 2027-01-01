@@ -7,7 +7,9 @@ import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
@@ -31,7 +33,7 @@ import org.json.JSONObject;
 /** The app's one screen. It shows the pages in assets, which hold all of the app's own look and logic. */
 public class Main extends Activity {
     private static final String HOST = "goals.localhost", HOME = "https://" + HOST + "/index.html";
-    private static final int UNLOCK = 1, PICK = 2, SAVE = 3;
+    private static final int UNLOCK = 1, PICK = 2, SAVE = 3, NOTIFY = 4;
     private WebView web;
     private boolean ready;
     private String wanted;
@@ -108,6 +110,18 @@ public class Main extends Activity {
         }
     }
 
+    @Override public void onRequestPermissionsResult(int code, String[] names, int[] answers) {
+        if (code != NOTIFY || answers.length == 0) return;
+        if (answers[0] == PackageManager.PERMISSION_GRANTED && Remind.allowed(this)) reminded(); else blocked();
+    }
+    private void reminded() { Remind.begin(this); js("App.reminded(true)"); }
+    /** The phone asks only twice. After that, its settings are the way. */
+    private void blocked() {
+        js("App.reminded(false)");
+        if (shouldShowRequestPermissionRationale(Remind.PERMISSION)) return;
+        try { startActivity(new Intent("android.settings.APP_NOTIFICATION_SETTINGS").putExtra("android.provider.extra.APP_PACKAGE", getPackageName())); } catch (ActivityNotFoundException e) { /* the message says it */ }
+    }
+
     /** What the pages can ask of the phone. */
     private final class Phone {
         @JavascriptInterface public String get() { return Store.read(Main.this); }
@@ -117,7 +131,9 @@ public class Main extends Activity {
                 for (String k : new String[] {"widget", "widgetTerm", "widgetPage", "widgetPageDay"}) if (old.has(k)) now.put(k, old.get(k)); // the widget's own place
                 text = now.toString();
             } catch (org.json.JSONException e) { return; }
+            boolean was = new Store(Main.this).hidden();
             Store.write(Main.this, text);
+            if (!was && new Store(Main.this).hidden()) Remind.clear(Main.this);
             Widget.refresh(Main.this);
         }
         @JavascriptInterface public void unlock() {
@@ -126,6 +142,14 @@ public class Main extends Activity {
                 Intent i = k.isDeviceSecure() ? k.createConfirmDeviceCredentialIntent("My Goals", "Confirm that it's you to show your goals") : null;
                 if (i != null) start(i, UNLOCK);
                 else { js("App.unlocked()"); say("Set a screen lock on your phone to protect this."); }
+            } });
+        }
+        @JavascriptInterface public boolean mayRemind() { return Remind.allowed(Main.this); }
+        @JavascriptInterface public void remind() {
+            runOnUiThread(new Runnable() { @Override public void run() {
+                if (Remind.allowed(Main.this)) reminded();
+                else if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Remind.PERMISSION) != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[] {Remind.PERMISSION}, NOTIFY);
+                else blocked();
             } });
         }
         @JavascriptInterface public void pin() {
