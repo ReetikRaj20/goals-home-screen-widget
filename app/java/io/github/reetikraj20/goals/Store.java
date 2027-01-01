@@ -4,6 +4,8 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.TimeZone;
 import org.json.JSONArray;
@@ -33,7 +35,17 @@ final class Store {
 
     private static Long day(JSONObject o, String key) { return o == null || o.isNull(key) ? null : Long.valueOf(o.optLong(key)); }
     boolean hidden() { return s.optBoolean("hidden"); }
+    /** What the widget shows: a term, the plan or the history. */
     String view() { return s.optString("widget", s.optString("term", "short")); }
+    private String term() { String t = s.optString("widgetTerm", s.optString("term", "short")); return TERMS[index(t)]; }
+    void show(String view) {
+        settle();
+        if ("history".equals(view) && "history".equals(view())) view = term();
+        put(s, "widget", view);
+        if (!"history".equals(view) && !"plan".equals(view)) put(s, "widgetTerm", view);
+        save();
+    }
+    static void put(JSONObject o, String key, Object value) { try { o.put(key, value); } catch (JSONException e) { throw new IllegalStateException(e); } }
     static int index(String term) { for (int i = 0; i < 3; i++) if (TERMS[i].equals(term)) return i; return 0; }
     long start() { Long a = day(s, "start"), b = day(s, "began"); return a != null ? a : b != null ? b : today(); }
     long end(String term) { Long e = day(s.optJSONObject("ends"), term); return e != null ? e : start() + DAYS[index(term)]; }
@@ -56,41 +68,54 @@ final class Store {
         return out;
     }
 
-    void toggle(int id) {
+    List<JSONObject> all(String term) { List<JSONObject> out = new ArrayList<>(); JSONArray a = s.optJSONArray("items"); for (int i = 0; a != null && i < a.length(); i++) { JSONObject g = a.optJSONObject(i); if (g != null && term.equals(g.optString("term")) && !g.optBoolean("gone")) out.add(g); } return out; }
+
+    /** Every completed goal, the newest first. */
+    List<JSONObject> completed() {
+        List<JSONObject> out = new ArrayList<>();
         JSONArray all = s.optJSONArray("items");
-        try {
-            for (int i = 0; all != null && i < all.length(); i++) {
-                JSONObject g = all.getJSONObject(i);
-                if (g.optInt("id") != id) continue;
-                if (done(g)) g.put("doneOn", JSONObject.NULL);
-                else { Long due = due(g); g.put("due", due == null ? JSONObject.NULL : due); g.put("doneOn", today()); }
-            }
-            save();
-        } catch (JSONException e) { throw new IllegalStateException(e); }
-    }
-
-    /** Short, mid, long, then the plan if there is one. */
-    void next() {
-        String now = view();
-        int i = "plan".equals(now) ? 3 : index(now);
-        String then = i == 2 && plan() != null ? "plan" : TERMS[i >= 2 ? 0 : i + 1];
-        try { s.put("widget", then); save(); } catch (JSONException e) { throw new IllegalStateException(e); }
-    }
-    void hide() { try { s.put("hidden", true); save(); } catch (JSONException e) { throw new IllegalStateException(e); } }
-
-    /** Today's page of the plan, else that of the next day that has one. */
-    JSONObject plan() {
-        JSONArray pages = s.optJSONArray("plan");
-        int now = Calendar.getInstance().get(Calendar.DAY_OF_WEEK) - 1, best = 8;
-        JSONObject out = null;
-        for (int i = 0; pages != null && i < pages.length(); i++) {
-            JSONObject p = pages.optJSONObject(i);
-            if (p == null) continue;
-            int wait = 7;
-            JSONArray days = p.optJSONArray("days");
-            for (int k = 0; days != null && k < days.length(); k++) wait = Math.min(wait, (days.optInt(k) - now + 7) % 7);
-            if (wait < best) { best = wait; out = p; }
-        }
+        for (int i = 0; all != null && i < all.length(); i++) { JSONObject g = all.optJSONObject(i); if (g != null && done(g)) out.add(g); }
+        Collections.sort(out, new Comparator<JSONObject>() { @Override public int compare(JSONObject a, JSONObject b) { int d = Long.compare(b.optLong("doneOn"), a.optLong("doneOn")); return d != 0 ? d : b.optInt("id") - a.optInt("id"); } });
         return out;
     }
+
+    private JSONObject find(int id) { JSONArray all = s.optJSONArray("items"); for (int i = 0; all != null && i < all.length(); i++) { JSONObject g = all.optJSONObject(i); if (g != null && g.optInt("id") == id) return g; } return null; }
+
+    void toggle(int id) {
+        JSONObject g = find(id);
+        if (g == null) return;
+        if (done(g)) put(g, "doneOn", JSONObject.NULL);
+        else { Long due = due(g); put(g, "due", due == null ? JSONObject.NULL : due); put(g, "doneOn", today()); }
+        save();
+    }
+
+    /** key: gone deletes, filed takes a completed goal off the list. The row stays with Undo until the next step: settle() in app.js does the same. */
+    void remove(int id, String key) { JSONObject g = find(id); if (g != null) { put(g, key, !g.optBoolean(key)); save(); } }
+    void settle() {
+        JSONArray all = s.optJSONArray("items"), kept = new JSONArray();
+        for (int i = 0; all != null && i < all.length(); i++) { JSONObject g = all.optJSONObject(i); if (g == null || g.optBoolean("gone")) continue; if (g.optBoolean("filed")) { g.remove("filed"); put(g, "old", true); } kept.put(g); }
+        put(s, "items", kept);
+    }
+
+    void next() { String now = view(); int i = "plan".equals(now) ? 3 : index(now); show(i == 2 && pages() > 0 ? "plan" : TERMS[i >= 2 ? 0 : i + 1]); }
+    void hide() { settle(); put(s, "hidden", true); save(); }
+
+    int pages() { JSONArray p = s.optJSONArray("plan"); return p == null ? 0 : p.length(); }
+    private static int wait(JSONObject p) {
+        int now = Calendar.getInstance().get(Calendar.DAY_OF_WEEK) - 1, wait = 7;
+        JSONArray days = p.optJSONArray("days");
+        for (int k = 0; days != null && k < days.length(); k++) wait = Math.min(wait, (days.optInt(k) - now + 7) % 7);
+        return wait;
+    }
+    /** The page that was turned to today, else today's page, else that of the next day that has one. */
+    int page() {
+        int n = pages(), best = 8, out = 0;
+        if (s.optLong("widgetPageDay") == today() && s.has("widgetPage")) return n == 0 ? 0 : Math.min(s.optInt("widgetPage"), n - 1);
+        for (int i = 0; i < n; i++) { int w = wait(plan(i)); if (w < best) { best = w; out = i; } }
+        return out;
+    }
+    void turn(int by) { int n = pages(); if (n > 0) { put(s, "widgetPage", (page() + by + n) % n); put(s, "widgetPageDay", today()); save(); } }
+    JSONObject plan(int i) { JSONArray p = s.optJSONArray("plan"); JSONObject o = p == null ? null : p.optJSONObject(i); return o == null ? new JSONObject() : o; }
+    /** "Today", "Tomorrow" or nothing. */
+    String when(JSONObject page) { int w = page.optJSONArray("days") == null || page.optJSONArray("days").length() == 0 ? 7 : wait(page); return w == 0 ? "Today" : w == 1 ? "Tomorrow" : ""; }
 }
