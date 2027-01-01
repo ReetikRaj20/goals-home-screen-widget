@@ -33,6 +33,19 @@ final class Store {
         return utc.getTimeInMillis() / 86400000L;
     }
 
+    private static Calendar at(long day) { Calendar c = Calendar.getInstance(TimeZone.getTimeZone("UTC")); c.setTimeInMillis(day * 86400000L); return c; }
+    private static long addMonths(long day, int n) { Calendar c = at(day); c.add(Calendar.MONTH, n); return c.getTimeInMillis() / 86400000L; }
+    /** The time between two days in years, months and days of the calendar. brief: "1y 2m 3d" from a month on. The same rule as span() in app.js. */
+    static String span(long a, long b, boolean brief) {
+        int m = 0;
+        while (addMonths(a, m + 1) <= b) m++;
+        long[] n = {m / 12, m % 12, b - addMonths(a, m)};
+        String[] words = {" year", " month", " day"}, letters = {"y", "m", "d"};
+        StringBuilder t = new StringBuilder();
+        for (int i = 0; i < 3; i++) if (n[i] > 0) t.append(t.length() > 0 ? " " : "").append(n[i]).append(brief && m > 0 ? letters[i] : words[i] + (n[i] == 1 ? "" : "s"));
+        return t.length() == 0 ? "0 days" : t.toString();
+    }
+
     private static Long day(JSONObject o, String key) { return o == null || o.isNull(key) ? null : Long.valueOf(o.optLong(key)); }
     boolean hidden() { return s.optBoolean("hidden"); }
     /** What the widget shows: a term, the plan or the history. */
@@ -59,12 +72,16 @@ final class Store {
         long end = end(g.optString("term"));
         return done(g) || (created != null && end < created) ? null : Long.valueOf(end);
     }
+    /** The share of a goal's time that is used, from the day it was added to its deadline. */
+    float used(JSONObject g) { Long due = due(g), from = day(g, "created"); if (due == null) return 0; if (from == null) from = Math.min(start(), due); return due > from ? Math.min(1, Math.max(0, (today() - from) / (float) (due - from))) : 1; }
     long late(JSONObject g) { Long due = due(g); return due == null ? 0 : Math.max(0, (done(g) ? g.optLong("doneOn") : today()) - due); }
 
+    /** The goals on the list, the nearest deadline first, the completed ones last. */
     List<JSONObject> goals(String term) {
         List<JSONObject> out = new ArrayList<>();
         JSONArray all = s.optJSONArray("items");
         for (int i = 0; all != null && i < all.length(); i++) { JSONObject g = all.optJSONObject(i); if (g != null && term.equals(g.optString("term")) && !g.optBoolean("old")) out.add(g); }
+        Collections.sort(out, new Comparator<JSONObject>() { @Override public int compare(JSONObject a, JSONObject b) { if (done(a) != done(b)) return done(a) ? 1 : -1; Long x = due(a), y = due(b); int d = Long.compare(x == null ? Long.MAX_VALUE : x, y == null ? Long.MAX_VALUE : y); return d != 0 ? d : a.optInt("id") - b.optInt("id"); } });
         return out;
     }
 
