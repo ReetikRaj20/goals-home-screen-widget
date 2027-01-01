@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ground">#F5F7FA</color>
+    <color name="card">#FFFFFF</color>
+    <color name="ink">#15181E</color>
+    <color name="soft">#586170</color>
+    <color name="box">#E8ECF2</color>
+    <color name="track">#D9DFE8</color>
+    <color name="blue">#1F5FD6</color>
+    <color name="on">#FFFFFF</color>
+    <color name="red">#B42318</color>
+    <color name="icon">#1F5FD6</color>
+</resources>
