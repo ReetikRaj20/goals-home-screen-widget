@@ -2,7 +2,7 @@
   "harness": "2.8",
   "platform": "android",
   "name": "My Goals",
-  "prompt": "A goals widget with short, mid and long term lists, placeholders, a title on each goal, a countdown that updates itself, and a private mode that hides the goals. It shows when each goal was added, flags overdue goals, and keeps a history of completed ones.",
+  "prompt": "A goals widget with short, mid and long term lists, placeholders, a title on each goal, a countdown that updates itself, and a private mode that hides everything. It shows when each goal was added, flags overdue goals, keeps a history of completed ones, and has a Plan tab that shows a weekly plan and notes as tables.",
   "look": {
     "level": 3,
     "style": "Road to date",

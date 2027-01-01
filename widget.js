@@ -1,11 +1,20 @@
 // Goals for three terms, each with its own end date. The days count down by themselves. Private mode shows only a calendar.
-// To make it yours, change the two lists below: how long each term runs, and the placeholders that an empty term shows.
+// To make it yours, change the lists below: how long each term runs, the placeholders of an empty term, the goals to start with, and the plan.
 const TERMS = [["short", "Short", 90], ["mid", "Mid", 180], ["long", "Long", 365]];   // key, name, days until it ends if no date is set
 const PLACEHOLDERS = {   // [title, example]. A tap on one adds a goal under its title
   short: [["Academic", "Pass one exam"], ["Career", "Update my CV"], ["Relationship", "Call a friend"]],
   mid: [["Academic", "Finish a course"], ["Career", "Learn a skill"], ["Health", "Run 5 km"]],
   long: [["Academic", "Get my degree"], ["Career", "Find a job I love"], ["Relationship", "Family time"]],
 };
+// Goals to start with: [term, title, goal, own end date or null]. They are added once.
+const GOALS = [];
+// Your plan, in pages. days: 0 is Sunday, 1 is Monday. A row is [name, value, text]; value and text are optional. Set PLAN to null to leave it out.
+const PLAN = { pages: [
+  { name: "Monday", short: "Mon", days: [1], note: "3 tasks", rows: [["Deep work", "90 min", "Your hardest task first"], ["Exercise", "30 min", "Walk, run or gym"], ["Reading", "20 min", "One chapter"]] },
+  { name: "Thursday", short: "Thu", days: [4], note: "3 tasks", rows: [["Study", "60 min", "One course lesson"], ["Exercise", "30 min", "Walk, run or gym"], ["Review", "15 min", "What moved this week"]] },
+  { name: "Phases", note: "Long term", rows: [["Start", "3 months", "Build the habit"], ["Grow", "3 months", "Do a little more"], ["Keep", "6 months", "Hold the level"]] },
+  { name: "Notes", note: "Good to know", rows: [["Be steady", null, "A small step each day beats one big push"], ["Look back", "Monthly", "Compare with last month"]] },
+] };
 const M = Modifier, P = ColorProvider;
 const K = { ground: P("#FFFFFF", "#16181D"), ink: P("#15181E", "#F2F4F7"), soft: P("#586170", "#A6AEBB"), box: P("#E8ECF2", "#282C34"), accent: P("#1F5FD6", "#7FB0FF"), onAccent: P("#FFFFFF", "#0B1B33"), track: P("#D9DFE8", "#3A404B"), warn: P("#B42318", "#FF9C8F") };
 const settingsOf = ctx => ctx.settings ?? Object.fromEntries(Object.entries(widget.settings).map(([k, s]) => [k, s.default]));
@@ -43,7 +52,7 @@ const termDays = (ctx, key) => {   // the first and last day of a term
   return { end, start: Math.min(from, end) };
 };
 // A goal: created, doneOn and due are days. due stays once it is missed or the goal is done, so a new end date does not wipe the flag.
-const dueOf = (ctx, g) => { const today = dayOf(ctx.now, ctx.timeZone), { end } = termDays(ctx, g.term); return g.due != null && (g.done || g.due < today) ? g.due : g.done || (g.created != null && end < g.created) ? null : end; };
+const dueOf = (ctx, g) => { const today = dayOf(ctx.now, ctx.timeZone), { end } = termDays(ctx, g.term); return g.by != null ? g.by : g.due != null && (g.done || g.due < today) ? g.due : g.done || (g.created != null && end < g.created) ? null : end; };
 const lateOf = (ctx, g) => { const due = dueOf(ctx, g), day = g.done ? g.doneOn : dayOf(ctx.now, ctx.timeZone); return due == null || day == null ? 0 : Math.max(0, day - due); };   // days over the deadline
 // A removed goal stays as a row with Undo until the next step. A completed one only leaves the list: History keeps it (old).
 const settle = ctx => { const s = ctx.state; s.items = s.items.filter(g => !g.gone).map(g => ({ ...g, filed: false, old: !!(g.old || g.filed), due: dueOf(ctx, g) })); };
@@ -59,7 +68,7 @@ const shortDay = (day, ctx) => (isNaN(day) ? "" : sayDay(day, ctx.locale, partsO
 const longDay = (day, ctx) => (partsOf(day).year === partsOf(dayOf(ctx.now, ctx.timeZone)).year ? shortDay(day, ctx) : sayDay(day, ctx.locale, { month: "short", day: "numeric", year: "numeric" }));
 const bar = (share, m) => Row(m.height(8).clip(CircleShape).background(K.track), share > 0 ? Box(M.weight(Math.min(1, share)).fillMaxHeight().background(K.accent)) : null, share < 1 ? Spacer(M.weight(1 - share)) : null);
 const eye = hidden => IconButton(M.size(20).requiredSize(32), { onClick: action("hide") }, Icon(hidden ? "eyeSlash" : "eye", M.size(20), { tint: K.ink, contentDescription: hidden ? "Show" : "Hide goals" }));
-const cycle = (t, room, m = M) => Row(m.height(32).clickable(action("pick")).semantics({ contentDescription: "Next term" }), { ...MID, horizontalArrangement: Arrangement.spacedBy(4) }, say(t.name + (room >= 135 ? " term" : ""), 17, FontWeight.SemiBold, K.ink), Icon("caretRight", M.size(20), { tint: K.soft, bold: true }));
+const cycle = (t, room, m = M) => Row(m.height(32).clickable(action("pick")).semantics({ contentDescription: "Next term" }), { ...MID, horizontalArrangement: Arrangement.spacedBy(4) }, say(t.plan ? "Plan" : t.name + (room >= 135 ? " term" : ""), 17, FontWeight.SemiBold, K.ink), Icon("caretRight", M.size(20), { tint: K.soft, bold: true }));
 const past = (on, m = M, size = 40) => disc(on ? "listBullet" : "history", on ? "Back to goals" : "History", action("history"), on ? K.accent : K.box, on ? K.onAccent : K.ink, m, size);
 const addPill = (full, m = M, high = 40) => Button(m.height(high), { onClick: action("add"), enabled: !full, shape: CircleShape, colors: ButtonDefaults.buttonColors({ containerColor: K.accent, contentColor: K.onAccent }), contentPadding: PaddingValues({ horizontal: 10 }) }, Icon("add", M.size(20), { bold: true }), Spacer(M.width(4)), say(full ? "Full" : "Add", 15, FontWeight.SemiBold));
 
@@ -85,7 +94,7 @@ const goals = (ctx, t, room, high, m) => {
   const width = (room - 22 - gap - (cut ? 32 + gap : 0)) / big, fitAll = whole && Math.max(...mine.map(g => linesOf(g.words, size, width))) * size * 1.3 * big + tag * big + 6 <= high / n, most = Math.max(high >= size * 2.6 ? 2 : 1, Math.min(3, Math.floor(((fitAll ? high / n - 6 : high) - tag * big) / (size * 1.3 * big)))), need = g => linesOf(g.words, size, width);
   const pitch = Math.max(narrow ? 40 : 48, (tag + Math.min(most, Math.max(...mine.map(need))) * size * 1.3) * big + 8), k = fitAll && high / n < 72 ? n : Math.max(1, Math.floor(high / pitch));
   const day = d => longDay(d, ctx), metaOf = g => { const late = lateOf(ctx, g), T = g.title, wrote = g.created != null ? day(g.created) : null, done = g.doneOn != null ? "done " + day(g.doneOn) : "done";
-    return late && !g.done ? [T && "Overdue · " + T, "Overdue"] : late ? [T && T + " · " + over(late), over(late), late + "d late", "Late"] : g.done ? [T && T + " · " + done, done[0].toUpperCase() + done.slice(1), g.doneOn != null && "Done " + shortDay(g.doneOn, ctx), "Done"] : [T && wrote && T + " · added " + wrote, T && wrote && T + " · " + wrote, T, !T && wrote && "Added " + wrote, !T && wrote, !T && shortDay(g.created, ctx)]; };
+    return late && !g.done ? [T && "Overdue · " + T, "Overdue"] : late ? [T && T + " · " + over(late), over(late), late + "d late", "Late"] : g.done ? [T && T + " · " + done, done[0].toUpperCase() + done.slice(1), g.doneOn != null && "Done " + shortDay(g.doneOn, ctx), "Done"] : g.by != null ? [T && T + " · by " + day(g.by), "By " + day(g.by), "By " + shortDay(g.by, ctx)] : [T && wrote && T + " · added " + wrote, T && wrote && T + " · " + wrote, T, !T && wrote && "Added " + wrote, !T && wrote, !T && shortDay(g.created, ctx)]; };
   return LazyColumn(m.fillMaxWidth(), itemsIndexed(mine, { key: (i, g) => g.id }, (i, g) => { const place = (i + 1) + " of " + mine.length, late = lateOf(ctx, g), texts = metaOf(g).filter(Boolean), key = g.done ? "filed" : "gone";
     if (g.gone || g.filed) return undo(k, gap, g.gone ? "Removed" : room < 125 ? "Filed" : "In History", size, g.id, g.gone ? "gone" : "filed", place);
     return rowOf(k, gap, { on: g.done, tap: action("toggle", { id: g.id }) },
@@ -130,9 +139,35 @@ const calendar = ctx => {
   return Column(M.fillMaxSize().padding(E), Row(M.fillMaxWidth().height(ctx.size === "large" || (ctx.size === "small" && H - 2 * E < 150) ? 36 : 32), MID, day, eye(true)), n, month, Spacer(M.height(12)), ctx.size === "small" && H < 230 ? null : dots(M.weight(1).fillMaxWidth()));
 };
 
+// The plan: pages of a table or short texts. It opens on today's page, else on the next day that has one.
+const pageOf = ctx => { const pages = PLAN.pages, today = dayOf(ctx.now, ctx.timeZone), wd = partsOf(today).weekday, kept = ctx.state.page, wait = p => Math.min(...(p.days ?? []).map(d => (d - wd + 7) % 7));
+  const next = pages.reduce((b, p, i) => (wait(p) < wait(pages[b]) ? i : b), 0), i = kept?.day === today && kept.i < pages.length ? kept.i : next, far = wait(pages[i]);
+  return { ...pages[i], i, n: pages.length, note: [far === 0 ? "Today" : far === 1 ? "Tomorrow" : null, pages[i].note].filter(Boolean) }; };
+const turn = (by, m, size = 40) => disc(by > 0 ? "caretRight" : "caretLeft", by > 0 ? "Next page" : "Page before", action("page", { by }), by > 0 ? K.accent : K.box, by > 0 ? K.onAccent : K.ink, m, size);
+// A row: [name, value, text]. Value and text are optional. In a narrow room the value stands under the name
+const planRows = (page, room, high, ctx, m) => {
+  const stack = room < 200, size = stack ? 13 : 15, big = Math.min(ctx.fontScale, 1.5), rows = page.rows, side = v => (v && !stack ? v.length * size * 0.56 + 12 : 0), wide = Math.max(...rows.map(r => side(r[1])));
+  const first = Math.max(...rows.map(r => Math.min(2, linesOf(r[0], size, (room - side(r[1])) / big)))), second = stack && rows.some(r => r[1]) ? 1 : 0, base = (first * size + second * 13) * 1.3, longest = Math.max(0, ...rows.map(r => (r[2] ? linesOf(r[2], 13, room / big) : 0)));
+  const fit = Math.min(longest, 4, Math.floor((high / big - base - 4) / 16.9)), third = fit < longest ? 0 : fit, pitch = (base + third * 16.9 + 4) * big + 8, many = Math.max(1, Math.floor(high / pitch)), k = rows.length <= many && high / rows.length < 76 ? rows.length : many;
+  return LazyColumn(m.fillMaxWidth(), itemsIndexed(rows, { key: (i, r) => page.i + "-" + i }, (i, [name, value, text]) => Row(M.fillMaxWidth().fillParentMaxHeight(1 / k), MID,
+    Column(M.weight(1), { verticalArrangement: Arrangement.spacedBy(2) },
+      Row(M.fillMaxWidth(), { ...MID, horizontalArrangement: Arrangement.spacedBy(8) }, say(name, size, FontWeight.SemiBold, K.ink, M.weight(1), { maxLines: first }), value && !stack ? say(value, size, FontWeight.Medium, K.accent) : null),
+      value && stack ? say(value, 13, FontWeight.Medium, K.accent, M, room < 125 ? { fontFamily: FontFamily.Condensed } : {}) : null, text && third ? say(text, 13, FontWeight.Normal, K.soft, M, { maxLines: third }) : null))));
+};
+const planView = (ctx, tabs) => {
+  const W = ctx.width, H = ctx.height, E = edge(ctx), w = W - 2 * E, h = H - 2 * E, p = pageOf(ctx), t = { plan: true }, size = ctx.size, note = room => { const all = p.note.join(" · "); return say(all.length * 7.2 <= room ? all : p.note.at(-1).length * 7.2 <= room ? p.note.at(-1) : p.note[0].length * 7.2 <= room ? p.note[0] : (p.i + 1) + " of " + p.n, 13, FontWeight.Normal, K.soft); };
+  const named = room => (p.short && p.name.length * 11.5 > room ? p.short : p.name), head = (room, most) => say(named(room), heroSize(named(room), room * 0.94, most), FontWeight.Bold, K.ink), pages = room => Row(M.fillMaxWidth().height(40), { ...MID, horizontalArrangement: Arrangement.SpaceBetween }, turn(-1), room >= 150 ? say((p.i + 1) + " of " + p.n, 13, FontWeight.Normal, K.soft) : null, turn(1));
+  if (size === "wide" && H < 160) { const rows = W >= 400; return Row(M.fillMaxSize().padding({ horizontal: E, vertical: 12 }), { ...MID, horizontalArrangement: Arrangement.spacedBy(8) }, Column(rows ? M.width(120) : M.weight(1), cycle(t, 120), head(rows ? 120 : w - 88, 28)), rows ? planRows(p, w - 216, H - 24, ctx, M.weight(1).fillMaxHeight()) : null, turn(1), eye(false)); }
+  const top = Row(M.fillMaxWidth().height(32), MID, cycle(t, w, M.weight(1)), eye(false));
+  if (size === "wide") { const left = wideLeft(w), gap = wideGap(W); return Row(M.fillMaxSize().padding(E), { horizontalArrangement: Arrangement.spacedBy(gap) }, Column(M.width(left).fillMaxHeight(), top, head(left, 28), h > 135 ? note(left) : null, Spacer(M.weight(1)), pages(left)), planRows(p, w - left - gap, h, ctx, M.weight(1).fillMaxHeight())); }
+  if (size === "small" && h < 150) return Column(M.fillMaxSize().padding(E), Row(M.fillMaxWidth().height(36), MID, Column(M.weight(1).clickable(action("pick")).semantics({ contentDescription: "Next term" }), say("Plan", 13, FontWeight.Normal, K.soft), say(p.short ?? p.name, 17, FontWeight.Bold, K.ink)), eye(false)), planRows(p, w, h - 76, ctx, M.weight(1)), pages(w));
+  if (size !== "large") return Column(M.fillMaxSize().padding(E), top, head(w, 28), note(w), Spacer(M.height(4)), planRows(p, w, h - 32 - heroSize(p.name, w, 28) * 1.2 - 72, ctx, M.weight(1)), Spacer(M.height(8)), pages(w));
+  return Column(M.fillMaxSize().padding(E), tabs, Spacer(M.height(12)), Row(M.fillMaxWidth().height(44), { ...MID, horizontalArrangement: Arrangement.spacedBy(8) }, Box(M.weight(1), head(w - 108)), turn(-1, M, 44), turn(1, M, 44)), note(w), Spacer(M.height(8)), planRows(p, w, h - 120, ctx, M.weight(1)));
+};
+
 widget = {
   initialState: {
-    term: "short", hidden: false, next: 1, began: null, items: [], view: "goals",
+    term: "short", hidden: false, next: 1, began: null, items: [], view: "goals", page: null, seeded: false,
   },
   settings: {
     short: { title: "Short term ends", type: "date", default: null },
@@ -141,7 +176,8 @@ widget = {
     start: { title: "Counting from", type: "date", default: null },
   },
   refreshMinutes: 720,
-  load(ctx) { ctx.state.items = ctx.state.items.filter(g => !g.gone); ctx.state.began ??= dayOf(ctx.now, ctx.timeZone); },
+  load(ctx) { ctx.state.items = ctx.state.items.filter(g => !g.gone); ctx.state.began ??= dayOf(ctx.now, ctx.timeZone);
+    if (!ctx.state.seeded) { const s = ctx.state; s.items = [...s.items, ...GOALS.map(([term, title, words, by]) => ({ id: s.next++, term, title, words, by: by ? dayOf(by) : null, created: dayOf(ctx.now, ctx.timeZone), done: false, doneOn: null, due: null, gone: false }))]; s.seeded = true; } },
   timeline(ctx) { return midnights(ctx.now); },
   actions: {
     add(ctx, a) {   // "Career: New job" gives the goal the title Career. Any title works, and none is fine
@@ -155,11 +191,12 @@ widget = {
     },
     toggle(ctx, a) { change(ctx.state, a.id, g => (g.done ? { done: false, doneOn: null } : { due: dueOf(ctx, g), done: true, doneOn: dayOf(ctx.now, ctx.timeZone) })); },
     remove(ctx, a) { change(ctx.state, a.id, g => ({ [a.key]: !g[a.key] })); },
-    pick(ctx, a) { const s = ctx.state, keys = TERMS.map(t => t[0]); settle(ctx); s.view = "goals"; s.term = a?.term ?? keys[(keys.indexOf(s.term) + 1) % 3]; },
+    pick(ctx, a) { const s = ctx.state, keys = [...TERMS.map(t => t[0]), ...(PLAN ? ["plan"] : [])], key = a?.term ?? keys[(keys.indexOf(s.view === "plan" ? "plan" : s.term) + 1) % keys.length]; settle(ctx); s.view = key === "plan" ? "plan" : "goals"; if (key !== "plan") s.term = key; },
+    page(ctx, a) { const p = pageOf(ctx); ctx.state.page = { i: (p.i + a.by + p.n) % p.n, day: dayOf(ctx.now, ctx.timeZone) }; },
     hide(ctx) { settle(ctx); ctx.state.hidden = !ctx.state.hidden; },
     history(ctx) { settle(ctx); ctx.state.view = ctx.state.view === "history" ? "goals" : "history"; },
   },
-  leftOut: { small: ["remove", "history"], wide: ["remove", "history"], tall: ["remove", "history"] },
+  leftOut: { small: ["remove", "history", "page"], wide: ["remove", "history", "page"], tall: ["remove", "history"] },
   lockScreen: {
     circular: ctx => { const t = termOf(ctx), h = ctx.state.hidden, n = h ? partsOf(t.today).n : Math.max(0, t.left || 0);
       return Box(M.fillMaxSize().padding(4).semantics({ contentDescription: h ? "Today is day " + n : n + " days left" }), { contentAlignment: Alignment.Center },
@@ -173,6 +210,10 @@ widget = {
     const root = child => MaterialTheme({ colorScheme: { primary: K.accent, onPrimary: K.onAccent } }, Surface({ color: K.ground, contentColor: K.ink }, child));
     if (ctx.state.hidden) return root(calendar(ctx));
     const W = ctx.width, H = ctx.height, E = edge(ctx), t = termOf(ctx), full = isFull(ctx.state), w = W - 2 * E, h = H - 2 * E, size = ctx.size;
+    const plan = PLAN && ctx.state.view === "plan", slim = PLAN && w < 300;
+    const tabs = Row(M.fillMaxWidth(), { ...MID, horizontalArrangement: Arrangement.spacedBy(slim ? 4 : 8) }, [...TERMS, ...(PLAN ? [["plan", "Plan"]] : [])].map(([key, name]) => { const on = plan ? key === "plan" : ctx.state.view !== "history" && key === t.key;
+      return Box(M.weight(1).height(36).background(on ? K.accent : K.box, CircleShape).selectable(on, action("pick", { term: key })), { contentAlignment: Alignment.Center }, say(name, slim ? 13 : 15, on ? FontWeight.Bold : FontWeight.Medium, on ? K.onAccent : K.ink)); }));
+    if (plan) return root(planView(ctx, Row(M.fillMaxWidth().height(36), { ...MID, horizontalArrangement: Arrangement.spacedBy(12) }, Box(M.weight(1), tabs), eye(false))));
     const hist = ctx.state.view === "history" && (size === "large" || (size === "wide" ? H >= 160 && wideLeft(w) >= 130 : w >= 130 && h >= 150)), all = completed(ctx.state).filter(g => !g.gone), lates = all.filter(g => lateOf(ctx, g)).length;
     const value = hist ? all.length + " done" : t.value, head = (room, most) => say(value, heroSize(value, room, most), FontWeight.Bold, K.ink);
     const split = m => Row(m, { ...MID, horizontalArrangement: Arrangement.spacedBy(4) }, all.length - lates || !all.length ? Box(M.weight(Math.max(1, all.length - lates)).fillMaxHeight().background(all.length ? K.accent : K.track, CircleShape)) : null, lates ? Box(M.weight(lates).fillMaxHeight().background(K.warn, CircleShape)) : null);
@@ -201,9 +242,7 @@ widget = {
       return root(Column(M.fillMaxSize().padding(E), top, head(w, 28), Spacer(M.height(4)), thin, list(w, h - 32 - hs * 1.2 - high - 16, M.weight(1)), Spacer(M.height(4)), foot(full, w, high, hist)));
     }
     const large = ctx.size === "large", more = H >= 480;
-    const tabs = Row(M.fillMaxWidth(), { ...MID, horizontalArrangement: Arrangement.spacedBy(8) }, TERMS.map(([key, name]) => { const on = !hist && key === t.key;
-      return Box(M.weight(1).height(36).background(on ? K.accent : K.box, CircleShape).selectable(on, action("pick", { term: key })), { contentAlignment: Alignment.Center }, say(name, 15, on ? FontWeight.Bold : FontWeight.Medium, on ? K.onAccent : K.ink)); }));
-    const ends = Row(M.fillMaxWidth(), { horizontalArrangement: Arrangement.SpaceBetween }, say(hist ? all.length - lates + " on time" : shortDay(t.start, ctx), 13, FontWeight.Normal, K.soft), say(hist ? lates + " late" : shortDay(t.end, ctx), 13, FontWeight.Normal, hist && lates ? K.warn : K.soft));
+    const ends = Row(M.fillMaxWidth(), { horizontalArrangement: Arrangement.SpaceBetween }, hist || w >= 130 ? say(hist ? all.length - lates + " on time" : shortDay(t.start, ctx), 13, FontWeight.Normal, K.soft) : Spacer(M.width(1)), say(hist ? lates + " late" : shortDay(t.end, ctx), 13, FontWeight.Normal, hist && lates ? K.warn : K.soft));
     const used = (large ? 36 + 12 + 44 : 32 + 42) + 36 + 16 + 20 + (large ? 0 : 48) + (more ? 130 : 0);
     return root(Column(M.fillMaxSize().padding(E),
       large ? [Row(M.fillMaxWidth().height(36), { ...MID, horizontalArrangement: Arrangement.spacedBy(12) }, Box(M.weight(1), tabs), eye(false)), Spacer(M.height(12)), Row(M.fillMaxWidth().height(44), { ...MID, horizontalArrangement: Arrangement.spacedBy(8) }, Box(M.weight(1), head(w - 108)), hist ? null : disc("add", full ? "Full" : "Add a goal", action("add"), K.accent, K.onAccent, M, 44, !full), past(hist, M, 44))] : [top, head(w)],
