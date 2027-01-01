@@ -1,0 +1,30 @@
+{
+  "harness": "2.8",
+  "platform": "android",
+  "name": "My Goals",
+  "prompt": "A goals widget with short, mid and long term lists, placeholders, a title on each goal, a countdown that updates itself, and a private mode that hides the goals. It shows when each goal was added, flags overdue goals, and keeps a history of completed ones.",
+  "look": {
+    "level": 3,
+    "style": "Road to date",
+    "move": "lane",
+    "idea": "Days left and the goals still open",
+    "hero": "Days to go over the road to the date",
+    "archetype": "tiles",
+    "palette": "white and charcoal, blue, red for overdue",
+    "type": "Bold days, Medium rows"
+  },
+  "hosts": [],
+  "connector": null,
+  "input": {
+    "action": "add",
+    "hint": "Goal, or Career: New job",
+    "sample": "Career: Get an internship"
+  },
+  "updates": [
+    {
+      "kind": "clock",
+      "origin": "inferred",
+      "every": 1440
+    }
+  ]
+}
