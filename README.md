@@ -2,6 +2,10 @@
 
 A simple Android app for short, mid and long term goals, with a Home screen widget. The days left count down by themselves. A Plan tab keeps your weekly plan at hand, and a Journal tab holds notes, tables, files and monthly photos.
 
+[![Download the Android app](docs/download.svg)](https://github.com/ReetikRaj20/goals-home-screen-widget/releases/latest/download/MyGoals.apk)
+
+For Android 8 or later. Free, and it works offline.
+
 ![Goals, history and private views](docs/overview.svg)
 
 ## Install the app
