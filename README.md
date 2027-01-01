@@ -1,6 +1,6 @@
 # My Goals
 
-An Android app and Home screen widget for your short, mid and long term goals. It counts down to each deadline by itself, shows whether you are ahead or behind, and asks you once a week what still matters.
+An Android app and Home screen widget for your short, mid and long term goals. It counts down to each deadline by itself, shows whether you are ahead or behind, and asks you once a week what still matters. A separate body journal shows how your body changes, month by month.
 
 [![Download the Android app](docs/download.svg)](https://github.com/ReetikRaj20/goals-home-screen-widget/releases/latest/download/MyGoals.apk)
 
@@ -28,7 +28,7 @@ You can tick a step or tap **+** on the widget too, without opening the app. Tap
 
 Once a week the app goes through your open goals, and you decide on each: keep it, move the date, done, or drop it.
 
-![Decide on each goal, say why, and look back in the journal](docs/review.svg)
+![Decide on each goal, say why, and look back later](docs/review.svg)
 
 ## Reminders
 
@@ -42,11 +42,19 @@ They are off until you turn them on. You pick the time, and the day of the revie
 
 While your goals are hidden, a reminder does not name the goal.
 
-## Plan and journal
+## Body journal
 
-![A plan for the week, and a journal with monthly photos](docs/plan-and-journal.svg)
+The **Body** tab is a journal of your body over time, not of your goals. Once a month you add a photo, with your weight and waist if you like, and later you put two months side by side.
 
-**Plan** opens on today's page, such as a gym day or a study routine. **Journal** holds notes, tables, files and monthly photos, and sets two months side by side.
+![Compare two months, add a photo, and keep notes](docs/body.svg)
+
+*These are dummy pictures.* Your own photos open blurred until you tap **Show photos**, and the app removes the location from them before it saves them. **Notes** holds pages of text, tables and files, for training, sleep or how you feel.
+
+## Plan
+
+The **Plan** tab opens on today's page.
+
+![A gym day, a study day and an evening routine](docs/plan.svg)
 
 ## Install
 
@@ -68,6 +76,7 @@ To update, install the new version over the old one. Your goals stay.
 | See what you finished, on time or late | Tap **History** |
 | Hide everything before you hand over your phone | Tap the eye. Your fingerprint or phone PIN shows it again |
 | Switch the widget's list | Tap its title, or a tab on the large widget |
+| Read your past reviews | Tap **History**, then **Your weekly reviews** |
 | Start a review now | Open the settings and tap **Start a weekly review** |
 | Save or restore a backup | Open the settings |
 
