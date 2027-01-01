@@ -135,11 +135,35 @@ final class Store {
         save();
     }
 
+    static boolean stepped(JSONObject g) { return steps(g) != null; }
+    static boolean undoable(JSONObject g) { JSONArray back = g.optJSONArray("back"); return back != null && back.length() > 0; }
+    /** The widget ticks the next step, or adds one to the number. "back" keeps what each tap changed, for Undo, until the next list or the app. */
+    void more(int id) {
+        JSONObject g = find(id);
+        if (g == null || done(g) || progress(g) < 0 || progress(g) >= 1) return;
+        JSONArray steps = steps(g), back = undoable(g) ? g.optJSONArray("back") : new JSONArray();
+        if (steps == null) { double at = g.optDouble("at", 0); put(back, at); put(g, "at", at + 1); }
+        else for (int i = 0; i < steps.length(); i++) if (steps.optJSONObject(i).isNull("on")) { put(back, i); put(steps.optJSONObject(i), "on", today()); break; }
+        put(g, "back", back);
+        save();
+    }
+    void less(int id) {
+        JSONObject g = find(id);
+        if (g == null || done(g) || !undoable(g)) return;
+        JSONArray steps = steps(g), back = g.optJSONArray("back"), rest = new JSONArray();
+        for (int i = 0; i < back.length() - 1; i++) rest.put(back.opt(i));
+        if (steps == null) put(g, "at", back.optDouble(back.length() - 1));
+        else { JSONObject step = steps.optJSONObject(back.optInt(back.length() - 1)); if (step != null) put(step, "on", JSONObject.NULL); }
+        put(g, "back", rest);
+        save();
+    }
+    private static void put(JSONArray a, double x) { try { a.put(x); } catch (JSONException e) { throw new IllegalStateException(e); } }
+
     /** key: gone deletes, filed takes a completed goal off the list. The row stays with Undo until the next step: settle() in app.js does the same. */
     void remove(int id, String key) { JSONObject g = find(id); if (g != null) { put(g, key, !g.optBoolean(key)); save(); } }
     void settle() {
         JSONArray all = s.optJSONArray("items"), kept = new JSONArray();
-        for (int i = 0; all != null && i < all.length(); i++) { JSONObject g = all.optJSONObject(i); if (g == null || g.optBoolean("gone")) continue; if (g.optBoolean("filed")) { g.remove("filed"); put(g, "old", true); } kept.put(g); }
+        for (int i = 0; all != null && i < all.length(); i++) { JSONObject g = all.optJSONObject(i); if (g == null || g.optBoolean("gone")) continue; g.remove("back"); if (g.optBoolean("filed")) { g.remove("filed"); put(g, "old", true); } kept.put(g); }
         put(s, "items", kept);
     }
 
