@@ -12,7 +12,7 @@ public class Tap extends Activity {
         String what = i.getStringExtra("do");
         int id = i.getIntExtra("id", -1);
         Store s = new Store(this);
-        if (id >= 0 && !s.hidden()) { if ("toggle".equals(what)) s.toggle(id); else s.remove(id, what); Widget.refresh(this); }
+        if (id >= 0 && !s.hidden()) { if ("toggle".equals(what)) s.toggle(id); else if ("more".equals(what)) s.more(id); else if ("less".equals(what)) s.less(id); else s.remove(id, what); Widget.refresh(this); }
         else startActivity(new Intent(this, Main.class).setAction(what == null ? "goals" : what).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         finish();
     }
