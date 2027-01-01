@@ -1,6 +1,6 @@
 # My Goals
 
-A simple Android app for short, mid and long term goals, with a Home screen widget. The days left count down by themselves. A Plan tab keeps your weekly plan at hand, and a Journal tab holds notes, tables, files and monthly photos.
+A simple Android app for short, mid and long term goals, with a Home screen widget. Every goal has its own deadline, its own slider and its own time left, such as "1 year 2 months 10 days", and counts down by itself. A Plan tab keeps your weekly plan at hand, and a Journal tab holds notes, tables, files and monthly photos.
 
 [![Download the Android app](docs/download.svg)](https://github.com/ReetikRaj20/goals-home-screen-widget/releases/latest/download/MyGoals.apk)
 
@@ -22,14 +22,15 @@ You need Android 8 or later.
 
 | To | Do this |
 |---|---|
-| Add a goal | Tap **+ Goal** |
+| Add a goal | Tap **+ Goal** and pick its end date |
 | Complete a goal | Tap its circle, in the app or on the widget |
 | Change a goal | Tap its text |
 | See completed goals | Tap **History** |
 | Hide everything | Tap the eye. Your fingerprint or phone PIN shows it again |
 | Switch the widget's list | Tap its title: short, mid, long, plan |
-| Set end dates, save or restore a backup | Open the settings |
+| Set the usual end date of a term, save or restore a backup | Open the settings |
 
+- **Reminder:** the slider turns amber in the last 7 days and red when a goal is overdue.
 - **Linked:** the app and its widget share the same goals, so a change in one shows in the other.
 - **Private:** no account, no ads, no permissions. The app can't reach the internet.
 - **Backup:** goals and photos are on your phone. Save a backup file now and then, and keep it private.
