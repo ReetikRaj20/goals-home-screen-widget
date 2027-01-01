@@ -3,15 +3,15 @@
     <item android:id="@android:id/background">
         <shape>
             <solid android:color="@color/track" />
-            <corners android:radius="4dp" />
+            <corners android:radius="6dp" />
         </shape>
     </item>
     <item android:id="@android:id/progress">
-        <clip>
+        <scale android:scaleGravity="start|center_vertical" android:scaleWidth="100%">
             <shape>
                 <solid android:color="@color/blue" />
-                <corners android:radius="4dp" />
+                <corners android:radius="6dp" />
             </shape>
-        </clip>
+        </scale>
     </item>
 </layer-list>

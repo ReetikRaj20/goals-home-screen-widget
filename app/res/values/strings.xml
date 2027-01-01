@@ -1,9 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app">My Goals</string>
-    <string name="about">Days left, your goals and today\'s plan</string>
-    <string name="next">Next term</string>
+    <string name="next">Next list</string>
     <string name="hide">Hide goals</string>
     <string name="show">Show goals</string>
     <string name="add">Add a goal</string>
+    <string name="add_short">Add</string>
+    <string name="all">All terms</string>
+    <string name="history">History</string>
+    <string name="back">Back to goals</string>
+    <string name="before">Page before</string>
+    <string name="after">Next page</string>
+    <string name="term_short">Short</string>
+    <string name="term_mid">Mid</string>
+    <string name="term_long">Long</string>
+    <string name="term_plan">Plan</string>
 </resources>
