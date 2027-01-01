@@ -13,11 +13,11 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Reminders: one notification when 7 days are left, and one on the last day, at 9 in the morning. */
+/** Reminders at 9 in the morning: when 7 days are left, on the last day, and on Sunday for the weekly review. */
 public class Remind extends BroadcastReceiver {
     static final String PERMISSION = "android.permission.POST_NOTIFICATIONS";
     private static final String CHANNEL = "deadlines";
-    private static final int HOUR = 9;
+    private static final int HOUR = 9, REVIEW = 0; // goals count from 1
 
     /** The alarm of the day, a restart of the phone, an update of the app, or a new time. */
     @Override public void onReceive(Context c, Intent i) { check(c); sync(c); }
@@ -38,6 +38,7 @@ public class Remind extends BroadcastReceiver {
         Store s = new Store(c);
         JSONArray all = s.s.optJSONArray("items");
         for (int i = 0; all != null && i < all.length(); i++) { JSONObject g = all.optJSONObject(i); if (g != null && s.remind(g) < 0) manager(c).cancel(g.optInt("id")); }
+        if (!s.review()) manager(c).cancel(REVIEW);
         AlarmManager alarms = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         PendingIntent me = PendingIntent.getBroadcast(c, 0, new Intent(c, Remind.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         if (!s.s.optBoolean("remind")) { alarms.cancel(me); return; }
@@ -61,6 +62,11 @@ public class Remind extends BroadcastReceiver {
             if (!mark.equals(told.optString(key))) show(c, s, g);
             Store.put(now, key, mark);
         }
+        if (s.review()) {
+            String mark = String.valueOf(Store.sunday());
+            if (!mark.equals(told.optString("review")) && Store.today() - Store.sunday() <= 1) review(c); // on Monday if the phone was off
+            Store.put(now, "review", mark);
+        }
         prefs(c).edit().putString("told", now.toString()).putLong("checked", Store.today()).apply();
     }
 
@@ -68,6 +74,12 @@ public class Remind extends BroadcastReceiver {
         Class<?> channel = Class.forName("android.app.NotificationChannel");
         NotificationManager.class.getMethod("createNotificationChannel", channel).invoke(manager(c), channel.getConstructor(String.class, CharSequence.class, int.class).newInstance(CHANNEL, "Deadlines", 3));
         return Notification.Builder.class.getConstructor(Context.class, String.class).newInstance(c, CHANNEL);
+    }
+    private static void review(Context c) {
+        try {
+            PendingIntent open = PendingIntent.getActivity(c, REVIEW, new Intent(c, Main.class).setAction("review").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            manager(c).notify(REVIEW, builder(c).setSmallIcon(R.drawable.notify).setColor(c.getColor(R.color.blue)).setContentTitle("Weekly review").setContentText("Two minutes to keep, move or drop your goals").setContentIntent(open).setAutoCancel(true).build());
+        } catch (ReflectiveOperationException e) { /* no channel, no reminder */ }
     }
     private static void show(Context c, Store s, JSONObject g) {
         long left = s.due(g) - Store.today();
