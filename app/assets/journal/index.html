@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Goal journal</title>
-<meta name="claude:search" content="A private journal for long term goals. Each goal is a page of text, tables, pictures and attached files, set to short, mid or long term. A monthly photo log keeps progress pictures by angle, and two months can be compared side by side. White and charcoal with one blue accent; also a progress photo tracker or goal planner.">
+<title>Body journal</title>
+<meta name="claude:search" content="A private journal of your body over time: monthly photos by angle with weight and waist, two months side by side, and pages of notes, tables and files.">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#16181d);--ink:light-dark(#15181e,#f2f4f7);--soft:light-dark(#586170,#a6aebb);--box:light-dark(#e8ecf2,#282c34);--blue:light-dark(#1f5fd6,#7fb0ff);--on:light-dark(#fff,#0b1b33);--red:light-dark(#b42318,#ff9c8f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -34,16 +34,17 @@ main{padding-block:22px 70px;display:grid;gap:30px}
 #msg{background:var(--box);border-radius:12px;padding:12px 14px}
 </style>
 <header><div>
-<h1>Goal journal</h1>
-<nav class="r"><button id="t-plan">Goals</button><button id="t-photos">Monthly photos</button></nav>
+<h1>Body journal</h1>
+<p class="s" style="margin-top:8px">See how your body changes, month by month.</p>
+<nav class="r"><button id="t-photos">Photos</button><button id="t-plan">Notes</button></nav>
 </div></header>
 <main>
-<p id="msg" role="status">Loading your journal…</p>
+<p id="msg" role="status">Loading your body journal…</p>
 
 <section id="plan" hidden>
 <style>
 #plan{display:grid;gap:34px}
-article{display:grid;gap:18px}.term{color:var(--blue);font-weight:600;font-size:0.9375rem}
+article{display:grid;gap:18px}
 .blk{display:grid;gap:8px}.blk>.r{justify-content:space-between}.blk .e{min-height:36px;padding:0 12px;font-size:0.875rem}
 .form{background:var(--box);border-radius:16px;padding:16px;display:grid;gap:12px}.form button{background:var(--bg)}.form button.go{background:var(--blue)}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.4rem),1fr));gap:10px}
@@ -80,8 +81,7 @@ article{display:grid;gap:18px}.term{color:var(--blue);font-weight:600;font-size:
 // Storage: on claude.ai the page's own private database; anywhere else this browser's IndexedDB.
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const say=t=>{$('msg').hidden=!t;$('msg').textContent=t||''};
-const TERMS={short:'Short term',mid:'Mid term',long:'Long term',all:'All terms'};
-const SAMPLE={id:'sample',sample:true,name:'Example goal',term:'long',order:0,blocks:[{t:'text',h:'Why',v:'Write what you want and how you will know that you got there.'},{t:'table',h:'Steps',v:'Phase | When | Target\nStart | Months 1–3 | Build the habit\nGrow | Months 4–9 | Do a little more\nKeep | Months 10–12 | Hold the level'}]};
+const SAMPLE={id:'sample',sample:true,name:'Example page',term:'all',order:0,blocks:[{t:'text',h:'How I feel',v:'Note your energy, sleep and how your training goes.'},{t:'table',h:'Strength',v:'Exercise | January | June\nPush-ups | 10 | 25\nPlank | 30 s | 90 s\n5 km run | 34 min | 29 min'}]};
 let goals=[],photos=[],open=null,edit=null,adding=null,armed=null,store,ready={};
 const local=async()=>{
   const d=await new Promise((ok,no)=>{const r=indexedDB.open('goal-journal',1);r.onupgradeneeded=()=>{r.result.createObjectStore('docs');r.result.createObjectStore('files')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
@@ -94,7 +94,7 @@ const local=async()=>{
 };
 const cloud=async()=>{
   const db=await claude.use('db'),as=await claude.use('assets');if(!db)throw{message:'Open this page while signed in to see your journal.'};
-  return{watch:(c,f)=>db.collection(c).onSnapshot(s=>{if(s.metadata.fromCache&&s.empty)return;f(s.docs.map(d=>({...d.data(),id:d.id})))},e=>say('Your journal can’t be reached now ('+e.code+'). Close and open the page again.')),
+  return{watch:(c,f)=>db.collection(c).onSnapshot(s=>{if(s.metadata.fromCache&&s.empty)return;f(s.docs.map(d=>({...d.data(),id:d.id})))},e=>say('Your body journal can’t be reached now ('+e.code+'). Close and open the page again.')),
     put:(c,id,x)=>db.doc(c+'/'+id).set(x),del:(c,id)=>db.doc(c+'/'+id).delete(),
     up:async b=>{if(!as)throw{message:'Files can’t be added in this view.'};return(await as.upload(b)).id},rm:id=>as?.delete(id),url:id=>'/_blob/'+encodeURIComponent(id)};
 };
@@ -106,12 +106,12 @@ const shrink=async f=>{const b=await createImageBitmap(f,{imageOrientation:'from
 const table=v=>{const r=v.split('\n').filter(x=>x.trim()).map(x=>x.split('|').map(c=>esc(c.trim())));if(!r.length)return'';const[h,...b]=r;return`<div class="scroll"><table><thead><tr>${h.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${b.map(x=>`<tr>${x.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`};
 const body=b=>b.t==='table'?table(b.v):b.t==='file'?(/^image/.test(b.type)?`<img alt="${esc(b.h)}" src="${esc(store.url(b.file))}">`:/^video/.test(b.type)?`<video controls src="${esc(store.url(b.file))}"></video>`:`<a class="b" href="${esc(store.url(b.file))}" target="_blank" rel="noopener">Open ${esc(b.h)}</a>`):`<p>${esc(b.v)}</p>`;
 const form=(b,i)=>`<form class="form" data-save="${i}"><label>Heading<input id="e-h" value="${esc(b.h)}" maxlength="80"></label>${b.t==='file'?'':`<label>${b.t==='table'?'One row per line, with | between columns. The first line is the heading row.':'Text'}<textarea id="e-v">${esc(b.v)}</textarea></label>`}<div class="r"><button class="go">Save</button><button type="button" data-do="cancel">Cancel</button>${i<0?'':`<button type="button" data-do="up" data-i="${i}" ${i?'':'disabled'}>Move up</button><button type="button" class="del" data-do="rmb" data-i="${i}">${armed==='b'+i?'Tap again to delete':'Delete'}</button>`}</div></form>`;
-const gform=g=>`<form class="form" data-goal="${g?esc(g.id):''}"><div class="two"><label>Goal<input id="g-n" required maxlength="60" value="${esc(g?.name)}"></label><label>Term<select id="g-t">${Object.entries(TERMS).map(([k,v])=>`<option value="${k}" ${k===g?.term?'selected':''}>${v}</option>`).join('')}</select></label></div><div class="r"><button class="go">Save</button><button type="button" data-do="cancel">Cancel</button>${g?`<button type="button" class="del" data-do="rmg">${armed==='g'?'Tap again to delete the goal':'Delete goal'}</button>`:''}</div></form>`;
+const gform=g=>`<form class="form" data-goal="${g?esc(g.id):''}"><label>Name of the page<input id="g-n" required maxlength="60" placeholder="Training, sleep, food" value="${esc(g?.name)}"></label><div class="r"><button class="go">Save</button><button type="button" data-do="cancel">Cancel</button>${g?`<button type="button" class="del" data-do="rmg">${armed==='g'?'Tap again to delete the page':'Delete page'}</button>`:''}</div></form>`;
 const list=()=>goals.length?[...goals].sort((a,b)=>(a.order||0)-(b.order||0)):[SAMPLE],cur=()=>list().find(g=>g.id===open)||list()[0];
 const drawGoal=()=>{
   const g=cur();
-  $('goalnav').innerHTML=list().map(x=>`<button data-open="${esc(x.id)}" class="${x.id===g.id?'on':''}">${esc(x.name)}</button>`).join('')+'<button data-do="newg">New goal</button>';
-  $('goal').innerHTML=edit==='newg'?gform():`<article><div><div class="r sp"><h2>${esc(g.name)}</h2>${g.sample?'':'<button data-do="editg">Edit</button>'}</div><span class="term">${TERMS[g.term]||''}</span>${g.sample?' <small>An example. It goes once you add a goal.</small>':''}</div>${edit==='goal'?gform(g):''}
+  $('goalnav').innerHTML=list().map(x=>`<button data-open="${esc(x.id)}" class="${x.id===g.id?'on':''}">${esc(x.name)}</button>`).join('')+'<button data-do="newg">New page</button>';
+  $('goal').innerHTML=edit==='newg'?gform():`<article><div><div class="r sp"><h2>${esc(g.name)}</h2>${g.sample?'':'<button data-do="editg">Edit</button>'}</div>${g.sample?'<small>An example. It goes once you add a page.</small>':''}</div>${edit==='goal'?gform(g):''}
   ${g.blocks.map((b,i)=>edit===i?form(b,i):`<div class="blk"><div class="r"><h3>${esc(b.h)}</h3>${g.sample?'':`<button class="e" data-do="edit" data-i="${i}" aria-label="Edit ${esc(b.h)}">Edit</button>`}</div>${body(b)}</div>`).join('')}
   ${adding?form({t:adding,h:'',v:''},-1):g.sample?'':'<div class="r"><button data-do="text">Add text</button><button data-do="table">Add table</button><label class="b" style="font-size:0.9375rem;color:var(--ink)">Attach picture or file<input type="file" id="attach" accept="image/*,video/mp4,video/webm,application/pdf,text/plain,text/csv,text/markdown"></label></div>'}</article>`;
 };
@@ -128,10 +128,10 @@ const drawPhotos=()=>{
   const by={};for(const p of ps)(by[p.view==='Goal picture'?'goal':p.month]??=[]).push(p);
   $('months').innerHTML=Object.entries(by).map(([m,l])=>`<div class="mon"><h2>${m==='goal'?'Goal picture':esc(mName(m))}</h2><div class="strip">${l.map(p=>`<figure><img loading="lazy" alt="${esc(pName(p))}" src="${esc(store.url(p.file))}"><div class="r sp"><small>${esc(p.view)}</small><button class="del" data-rmp="${esc(p.id)}" aria-label="Delete ${esc(pName(p))}">${armed===p.id?'Sure?':'Delete'}</button></div><small>${esc(meas(p))}</small></figure>`).join('')}</div></div>`).join('');
 };
-const draw=()=>{const ph=location.hash==='#photos';$('plan').hidden=ph;$('photos').hidden=!ph;$('t-plan').classList.toggle('on',!ph);$('t-photos').classList.toggle('on',ph);ph?drawPhotos():drawGoal()};
+const draw=()=>{const ph=location.hash!=='#notes';$('plan').hidden=ph;$('photos').hidden=!ph;$('t-plan').classList.toggle('on',!ph);$('t-photos').classList.toggle('on',ph);ph?drawPhotos():drawGoal()};
 const done=()=>{edit=adding=armed=null;drawGoal()};
 
-$('t-plan').onclick=()=>{location.hash='plan'};$('t-photos').onclick=()=>{location.hash='photos'};addEventListener('hashchange',()=>store&&draw());
+$('t-plan').onclick=()=>{location.hash='notes'};$('t-photos').onclick=()=>{location.hash='photos'};addEventListener('hashchange',()=>store&&draw());
 $('blur').onclick=()=>{hidden=!hidden;try{localStorage.setItem('gj-show',hidden?'0':'1')}catch{}drawPhotos()};
 $('ca').onchange=$('cb').onchange=drawCmp;
 const now=new Date();$('f-month').value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
@@ -146,19 +146,19 @@ $('plan').onclick=guard(async e=>{const o=e.target.closest('[data-open]');if(o){
   if(a==='text'||a==='table'){done();adding=a;drawGoal();return $('e-h').focus()}
   if(a==='up'){const l=[...g.blocks];[l[i-1],l[i]]=[l[i],l[i-1]];edit=i-1;return save({...g,blocks:l})}
   if(a==='rmb'){if(armed!=='b'+i){armed='b'+i;b.textContent='Tap again to delete';return}const x=g.blocks[i];edit=armed=null;await save({...g,blocks:g.blocks.filter((_,k)=>k!==i)});if(x.file)await store.rm(x.file)}
-  if(a==='rmg'){if(armed!=='g'){armed='g';b.textContent='Tap again to delete the goal';return}edit=armed=open=null;await store.del('goals',g.id);for(const x of g.blocks)if(x.file)await store.rm(x.file)}
+  if(a==='rmg'){if(armed!=='g'){armed='g';b.textContent='Tap again to delete the page';return}edit=armed=open=null;await store.del('goals',g.id);for(const x of g.blocks)if(x.file)await store.rm(x.file)}
 });
 $('plan').onsubmit=guard(async e=>{e.preventDefault();const f=e.target,g=cur();
-  if('goal'in f.dataset){const name=$('g-n').value.trim(),term=$('g-t').value;if(!name)return;const n=f.dataset.goal?{...g,name,term}:{id:uid(),name,term,order:Date.now(),blocks:[]};open=n.id;edit=null;return save(n)}
+  if('goal'in f.dataset){const name=$('g-n').value.trim();if(!name)return;const n=f.dataset.goal?{...g,name}:{id:uid(),name,term:'all',order:Date.now(),blocks:[]};open=n.id;edit=null;return save(n)}
   const i=+f.dataset.save,old=i<0?{t:adding}:g.blocks[i],b={...old,h:$('e-h').value.trim()||'Note'};if(b.t!=='file')b.v=$('e-v').value;edit=adding=null;await save({...g,blocks:i<0?[...g.blocks,b]:g.blocks.map((x,k)=>k===i?b:x)})});
 $('plan').onchange=guard(async e=>{if(e.target.id!=='attach')return;const f=e.target.files[0];if(!f)return;const g=cur();say('Saving the file…');const pic=/^image\/(?!gif|svg)/.test(f.type),data=pic?await shrink(f):f,file=await store.up(data);await save({...g,blocks:[...g.blocks,{t:'file',h:f.name.replace(/\.\w+$/,'').slice(0,80),type:data.type,file}]});say('')});
 
 (async()=>{
-  const slow=setTimeout(()=>say('Your journal can’t be reached yet. It will show as soon as it answers.'),10000);
+  const slow=setTimeout(()=>say('Your body journal can’t be reached yet. It will show as soon as it answers.'),10000);
   try{store=await(window.claude?.use?cloud():local());
-    const got=k=>{ready[k]=1;if(ready.g&&ready.p){clearTimeout(slow);if(/^(Loading|Your journal)/.test($('msg').textContent))say('')}};
-    store.watch('goals',l=>{goals=l.map(g=>({...g,blocks:g.blocks||[]}));got('g');if(location.hash!=='#photos'&&!document.activeElement?.closest?.('.form textarea,.form input'))drawGoal()});
-    store.watch('photos',l=>{photos=l;got('p');if(location.hash==='#photos')drawPhotos()});
+    const got=k=>{ready[k]=1;if(ready.g&&ready.p){clearTimeout(slow);if(/^(Loading|Your body journal)/.test($('msg').textContent))say('')}};
+    store.watch('goals',l=>{goals=l.filter(g=>g.id!=='weekly-review').map(g=>({...g,blocks:g.blocks||[]}));got('g');if(location.hash==='#notes'&&!document.activeElement?.closest?.('.form textarea,.form input'))drawGoal()});
+    store.watch('photos',l=>{photos=l;got('p');if(location.hash!=='#notes')drawPhotos()});
     draw();
   }catch(e){clearTimeout(slow);say(e?.message||'This browser can’t keep the journal. Try without private browsing.')}
 })();
