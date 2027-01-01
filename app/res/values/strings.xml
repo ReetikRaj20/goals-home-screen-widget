@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app">My Goals</string>
+    <string name="behind">Behind</string>
     <string name="next">Next list</string>
     <string name="hide">Hide goals</string>
     <string name="show">Show goals</string>
