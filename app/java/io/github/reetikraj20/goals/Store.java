@@ -171,21 +171,28 @@ final class Store {
     void hide() { settle(); put(s, "hidden", true); save(); }
 
     int pages() { JSONArray p = s.optJSONArray("plan"); return p == null ? 0 : p.length(); }
-    private static int wait(JSONObject p) {
-        int now = Calendar.getInstance().get(Calendar.DAY_OF_WEEK) - 1, wait = 7;
-        JSONArray days = p.optJSONArray("days");
-        for (int k = 0; days != null && k < days.length(); k++) wait = Math.min(wait, (days.optInt(k) - now + 7) % 7);
-        return wait;
+    private static boolean has(JSONObject p, String key) { JSONArray a = p.optJSONArray(key); return a != null && a.length() > 0; }
+    private static boolean holds(JSONArray a, int x) { for (int i = 0; i < a.length(); i++) if (a.optInt(i, -1) == x) return true; return false; }
+    /** The days until a page fits: by its weekdays, its months, or its weekdays in those months. The same rule as in app.js. */
+    static int wait(JSONObject p, long from) {
+        boolean days = has(p, "days"), months = has(p, "months");
+        if (days || months) for (int n = 0; n < 366; n++) if ((!days || holds(p.optJSONArray("days"), (int) ((from + n + 4) % 7))) && (!months || holds(p.optJSONArray("months"), at(from + n).get(Calendar.MONTH)))) return n;
+        return 999;
     }
-    /** The page that was turned to today, else today's page, else that of the next day that has one. */
-    int page() {
-        int n = pages(), best = 8, out = 0;
-        if (s.optLong("widgetPageDay") == today() && s.has("widgetPage")) return n == 0 ? 0 : Math.min(s.optInt("widgetPage"), n - 1);
-        for (int i = 0; i < n; i++) { int w = wait(plan(i)); if (w < best) { best = w; out = i; } }
+    private static int fit(JSONObject p) { return (has(p, "days") ? 2 : 0) + (has(p, "months") ? 1 : 0); }
+    int best(long from) {
+        int out = 0;
+        for (int i = 1, a; i < pages(); i++) { int c = wait(plan(out), from); a = wait(plan(i), from); if (a < c || a == c && fit(plan(i)) > fit(plan(out))) out = i; }
         return out;
+    }
+    /** The page that was turned to today, else the page that fits today best, else the next one that will. */
+    int page() {
+        int n = pages();
+        if (s.optLong("widgetPageDay") == today() && s.has("widgetPage")) return n == 0 ? 0 : Math.min(s.optInt("widgetPage"), n - 1);
+        return best(today());
     }
     void turn(int by) { int n = pages(); if (n > 0) { put(s, "widgetPage", (page() + by + n) % n); put(s, "widgetPageDay", today()); save(); } }
     JSONObject plan(int i) { JSONArray p = s.optJSONArray("plan"); JSONObject o = p == null ? null : p.optJSONObject(i); return o == null ? new JSONObject() : o; }
-    /** "Today", "Tomorrow" or nothing. */
-    String when(JSONObject page) { int w = page.optJSONArray("days") == null || page.optJSONArray("days").length() == 0 ? 7 : wait(page); return w == 0 ? "Today" : w == 1 ? "Tomorrow" : ""; }
+    /** "Today", "Tomorrow", "This month" or nothing. */
+    String when(JSONObject page) { int w = wait(page, today()); return w > 1 ? "" : !has(page, "days") ? w == 0 ? "This month" : "" : w == 0 ? "Today" : "Tomorrow"; }
 }
