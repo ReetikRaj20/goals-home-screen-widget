@@ -48,6 +48,10 @@ public class Main extends Activity {
         setContentView(web);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false);
+        s.setTextZoom(100); // the pages follow the phone's text size by themselves: see scale()
+        boolean night = (getResources().getConfiguration().uiMode & 0x30) == 0x20;
+        getWindow().setNavigationBarColor(night ? 0xFF1A1D23 : 0xFFFFFFFF);
+        getWindow().getDecorView().setSystemUiVisibility(night ? 0 : 0x2010); // dark icons in the bars of the phone
         web.addJavascriptInterface(new Phone(), "Phone");
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
@@ -144,6 +148,7 @@ public class Main extends Activity {
                 else { js("App.unlocked()"); say("Set a screen lock on your phone to protect this."); }
             } });
         }
+        @JavascriptInterface public float scale() { return getResources().getConfiguration().fontScale; }
         @JavascriptInterface public boolean mayRemind() { return Remind.allowed(Main.this); }
         @JavascriptInterface public void remind() {
             runOnUiThread(new Runnable() { @Override public void run() {
