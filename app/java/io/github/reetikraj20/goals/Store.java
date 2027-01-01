@@ -35,14 +35,14 @@ final class Store {
 
     private static Calendar at(long day) { Calendar c = Calendar.getInstance(TimeZone.getTimeZone("UTC")); c.setTimeInMillis(day * 86400000L); return c; }
     private static long addMonths(long day, int n) { Calendar c = at(day); c.add(Calendar.MONTH, n); return c.getTimeInMillis() / 86400000L; }
-    /** The time between two days in years, months and days of the calendar. brief: "1y 2m 3d" from a month on. The same rule as span() in app.js. */
+    /** The time between two days in years, months and days of the calendar. brief: "1y 2m 3d" from a month on, else "1 yr 2 mon 3 days". The same rule as span() in app.js. */
     static String span(long a, long b, boolean brief) {
         int m = 0;
         while (addMonths(a, m + 1) <= b) m++;
         long[] n = {m / 12, m % 12, b - addMonths(a, m)};
-        String[] words = {" year", " month", " day"}, letters = {"y", "m", "d"};
+        String[] words = {" yr", " mon", " day"}, letters = {"y", "m", "d"};
         StringBuilder t = new StringBuilder();
-        for (int i = 0; i < 3; i++) if (n[i] > 0) t.append(t.length() > 0 ? " " : "").append(n[i]).append(brief && m > 0 ? letters[i] : words[i] + (n[i] == 1 ? "" : "s"));
+        for (int i = 0; i < 3; i++) if (n[i] > 0) t.append(t.length() > 0 ? " " : "").append(n[i]).append(brief && m > 0 ? letters[i] : words[i] + (i < 2 || n[i] == 1 ? "" : "s"));
         return t.length() == 0 ? "0 days" : t.toString();
     }
 
