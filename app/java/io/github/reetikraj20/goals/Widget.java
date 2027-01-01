@@ -34,7 +34,7 @@ public class Widget extends AppWidgetProvider {
         String a = i.getAction(), what = i.getData() == null ? "" : i.getData().getSchemeSpecificPart();
         if (SHOW.equals(a)) new Store(c).show(what);
         else if (NEXT.equals(a)) new Store(c).next();
-        else if (HIDE.equals(a)) new Store(c).hide();
+        else if (HIDE.equals(a)) { new Store(c).hide(); Remind.clear(c); }
         else if (TURN.equals(a)) new Store(c).turn("back".equals(what) ? -1 : 1);
         else if (!DAY.equals(a) && !Intent.ACTION_TIME_CHANGED.equals(a) && !Intent.ACTION_TIMEZONE_CHANGED.equals(a)) { super.onReceive(c, i); return; }
         refresh(c);
@@ -43,6 +43,7 @@ public class Widget extends AppWidgetProvider {
     @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle b) { refresh(c); }
 
     static void refresh(Context c) {
+        Remind.sync(c);
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         int[] ids = m.getAppWidgetIds(new ComponentName(c, Widget.class));
         if (ids.length == 0) return;
