@@ -89,6 +89,7 @@ public class Widget extends AppWidgetProvider {
         if (!plan && !past) view = Store.TERMS[Store.index(view)];
         RemoteViews v = new RemoteViews(c.getPackageName(), large ? R.layout.large : wide ? R.layout.wide : high ? R.layout.tall : R.layout.small);
         String hero, note = "";
+        boolean late = false; // the note in red
         int at = plan ? 3 : past ? -1 : Store.index(view);
         v.setTextViewText(R.id.term, plan ? "Plan" : past ? "History" : left >= 135 ? Store.NAMES[at] : Store.NAMES[at].replace(" term", ""));
         see(v, !past, R.id.caret);
@@ -103,33 +104,32 @@ public class Widget extends AppWidgetProvider {
             v.setTextViewText(R.id.count, (s.page() + 1) + " of " + s.pages());
         } else if (past) {
             List<JSONObject> all = s.completed();
-            int late = 0, n = 0;
-            for (JSONObject g : all) if (!g.optBoolean("gone")) { n++; if (s.late(g) > 0) late++; }
+            int tardy = 0, n = 0;
+            for (JSONObject g : all) if (!g.optBoolean("gone")) { n++; if (s.late(g) > 0) tardy++; }
             hero = n + " done";
-            note = late > 0 ? late + " late" : "all on time";
-            v.setTextViewText(R.id.from, n - late + " on time");
-            v.setTextViewText(R.id.to, late + " late"); v.setTextViewText(R.id.to_late, late + " late");
-            see(v, late == 0, R.id.to); see(v, late > 0, R.id.to_late);
-            float gap = n > late && late > 0 ? 4 : 0, cut = n == 0 ? 0 : (left - gap) * (n - late) / n;
+            note = tardy > 0 ? tardy + " late" : "all on time";
+            v.setTextViewText(R.id.from, n - tardy + " on time");
+            v.setTextViewText(R.id.to, tardy + " late"); v.setTextViewText(R.id.to_late, tardy + " late");
+            see(v, tardy == 0, R.id.to); see(v, tardy > 0, R.id.to_late);
+            float gap = n > tardy && tardy > 0 ? 4 : 0, cut = n == 0 ? 0 : (left - gap) * (n - tardy) / n;
             v.setImageViewBitmap(R.id.on_time, pill(left, 0, cut, px)); v.setImageViewBitmap(R.id.too_late, pill(left, cut + gap, n == 0 ? 0 : left, px)); v.setImageViewBitmap(R.id.nothing, pill(left, 0, n == 0 ? left : 0, px));
         } else {
-            long end = s.end(view), from = Math.min(s.start(), end), today = Store.today(), days = end - today;
-            float used = end > from ? Math.min(1, Math.max(0, (today - from) / (float) (end - from))) : 1;
-            hero = days > 1 ? days + " days" : days == 1 ? "1 day" : days == 0 ? "Last day" : "Ended";
-            note = (days < 0 ? "on " : "until ") + date(end);
-            v.setTextViewText(R.id.from, date(from, !large)); v.setTextViewText(R.id.to, date(end, !large));
-            see(v, true, R.id.to); see(v, false, R.id.to_late);
-            float shift = (left - 36) * used;
-            v.setProgressBar(R.id.bar, 1000, Math.round(1000 * (small ? Math.max(0.06f, used) : (shift + 18) / left)), false);
-            v.setViewPadding(R.id.shift, Math.round(shift * px), 0, 0, 0);
+            int open = 0, over = 0;
+            Long next = null;
+            List<JSONObject> goals = s.goals(view);
+            for (JSONObject g : goals) if (!Store.done(g)) { open++; Long d = s.due(g); if (s.late(g) > 0) over++; else if (d != null && (next == null || d < next)) next = d; }
+            hero = goals.isEmpty() ? "No goals yet" : open == 0 ? "All done" : open + " to do";
+            long days = next == null ? 0 : next - Store.today();
+            String soon = next == null ? "" : days == 0 ? "next: today" : "next in " + Store.span(Store.today(), next, true);
+            note = over > 0 ? over + " overdue" + (soon.isEmpty() || left < 180 ? "" : " · " + soon) : soon.isEmpty() ? "" : "N" + soon.substring(1);
+            late = over > 0;
         }
         v.setTextViewText(R.id.hero, hero);
         v.setTextViewTextSize(R.id.hero, TypedValue.COMPLEX_UNIT_SP, heroSize(hero, large ? room - 108 : left, large ? 34 : 28));
-        v.setTextViewText(R.id.note, note);
-        see(v, wide ? H > 190 : plan && !low, R.id.note);
-        see(v, !plan && !past && (high || H > 190), R.id.bar, R.id.shift);
-        see(v, past && (high || H > 190), R.id.split);
-        see(v, !plan && (high || H > 190), R.id.road); see(v, !plan, R.id.ends);
+        v.setTextViewText(R.id.note, note); v.setTextViewText(R.id.note_late, note);
+        boolean noted = !note.isEmpty() && !low && (wide ? H > 150 : !past);
+        see(v, noted && !late, R.id.note); see(v, noted && late, R.id.note_late);
+        see(v, past && (high || H > 190), R.id.road); see(v, past, R.id.ends); // the share of goals done on time
         boolean two = large || left >= 130; // room for the button beside Add
         see(v, !plan && !past, R.id.add); see(v, past, R.id.all);
         see(v, !plan && !past && two, R.id.history); see(v, past, R.id.back);
