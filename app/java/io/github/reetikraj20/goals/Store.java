@@ -83,14 +83,16 @@ final class Store {
     static String count(JSONObject g) { JSONArray a = steps(g); return a != null ? ticked(a) + " of " + a.length() : number(g.optDouble("at", 0)) + " of " + number(g.optDouble("target", 0)) + (g.isNull("unit") ? "" : " " + g.optString("unit")); }
     /** The next step, or nothing. */
     static String step(JSONObject g) { JSONArray a = steps(g); for (int i = 0; a != null && i < a.length(); i++) if (a.optJSONObject(i).isNull("on")) return a.optJSONObject(i).optString("w"); return ""; }
-    /** The last Sunday, today included. */
-    static long sunday() { long t = today(); return t - ((t - 3) % 7 + 7) % 7; }
+    /** The last day of the weekly review, today included. Its day of the week is set in the app, 0 is Sunday. */
+    long reviewStart() { long t = today(); return t - ((t + 4 - s.optInt("reviewDay", 0)) % 7 + 7) % 7; }
+    /** When reminders come, in minutes from midnight. */
+    int remindAt() { return s.optInt("remindAt", 540); }
     /** Does the weekly review wait? The same rule as reviewDue() in app.js. */
     boolean review() {
         Long last = day(s, "reviewed");
-        if (last != null && last >= sunday()) return false;
+        if (last != null && last >= reviewStart()) return false;
         JSONArray all = s.optJSONArray("items");
-        for (int i = 0; all != null && i < all.length(); i++) { JSONObject g = all.optJSONObject(i); Long created = g == null ? null : day(g, "created"); if (g != null && !done(g) && !g.optBoolean("gone") && (created == null || created < sunday())) return true; }
+        for (int i = 0; all != null && i < all.length(); i++) { JSONObject g = all.optJSONObject(i); Long created = g == null ? null : day(g, "created"); if (g != null && !done(g) && !g.optBoolean("gone") && (created == null || created < reviewStart())) return true; }
         return false;
     }
     /** What to remind of today: 7 once 7 days or fewer are left, 0 on the last day, -1 nothing. A goal that was written later than that gets no first reminder. */
