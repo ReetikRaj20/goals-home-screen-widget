@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/card" android:paddingStart="18dp" android:paddingEnd="10dp" android:paddingTop="8dp" android:paddingBottom="6dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="44dp" android:gravity="center_vertical">
+        <TextView android:id="@+id/term" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center_vertical" android:textSize="16sp" android:textColor="@color/ink" android:fontFamily="sans-serif-medium" android:maxLines="1" android:ellipsize="end" android:hint="@string/next" />
+        <ImageView android:id="@+id/eye" android:layout_width="44dp" android:layout_height="44dp" android:padding="11dp" android:src="@drawable/eye" android:contentDescription="@string/hide" />
+        <FrameLayout android:id="@+id/add" android:layout_width="44dp" android:layout_height="44dp" android:padding="3dp" android:contentDescription="@string/add">
+            <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/disc" android:padding="8dp" android:src="@drawable/plus" android:importantForAccessibility="no" />
+        </FrameLayout>
+    </LinearLayout>
+    <TextView android:id="@+id/hero" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="28sp" android:textColor="@color/ink" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:includeFontPadding="false" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp">
+        <TextView android:id="@+id/late" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="@color/red" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:layout_marginEnd="8dp" android:visibility="gone" />
+        <TextView android:id="@+id/note" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="@color/soft" android:maxLines="1" android:ellipsize="end"  />
+    </LinearLayout>
+    <ProgressBar android:id="@+id/bar" style="@android:style/Widget.Material.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="8dp" android:layout_marginTop="6dp" android:layout_marginEnd="8dp" android:progressDrawable="@drawable/bar" android:max="1000" />
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="6dp">
+        <ListView android:id="@+id/list" android:layout_width="match_parent" android:layout_height="match_parent" android:divider="@null" android:dividerHeight="0dp" android:scrollbars="none" />
+        <TextView android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical" android:textSize="14sp" android:textColor="@color/soft" />
+    </FrameLayout>
+</LinearLayout>
