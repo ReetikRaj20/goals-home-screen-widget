@@ -36,7 +36,7 @@ let S, view = 'goals', tab = null, page = null, undo = null, timer, rv = null;
 const fresh = () => ({ v: 1, items: [], ends: { short: null, mid: null, long: null }, start: null, began: today(), term: 'short', hidden: false, next: 1, remind: null, reviewed: null, reviewDay: 0, remindAt: 540, plan: PLAN });
 const load = () => { let s = null; try { s = JSON.parse(phone.get()); } catch { /* first start */ } S = { ...fresh(), ...s }; S.began ??= today(); settle(); };
 // What the widget took off a list is final once the app opens
-const settle = () => { S.items = S.items.filter(g => !g.gone).map(({ filed, gone, ...g }) => (filed ? { ...g, old: true } : g)); };
+const settle = () => { S.items = S.items.filter(g => !g.gone).map(({ filed, gone, back, ...g }) => (filed ? { ...g, old: true } : g)); };
 const end = k => S.ends[k] ?? (S.start ?? S.began) + TERMS[k][1];
 // The deadline. It stays once it is missed or the goal is done, so a new end date does not wipe the flag.
 const due = g => (g.by != null ? g.by : g.due != null && (g.doneOn != null || g.due < today()) ? g.due : g.doneOn != null || (g.created != null && end(g.term) < g.created) ? null : end(g.term));
