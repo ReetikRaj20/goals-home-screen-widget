@@ -135,8 +135,10 @@ public class Main extends Activity {
                 for (String k : new String[] {"widget", "widgetTerm", "widgetPage", "widgetPageDay"}) if (old.has(k)) now.put(k, old.get(k)); // the widget's own place
                 text = now.toString();
             } catch (org.json.JSONException e) { return; }
-            boolean was = new Store(Main.this).hidden();
+            Store before = new Store(Main.this);
+            boolean was = before.hidden();
             Store.write(Main.this, text);
+            if (new Store(Main.this).remindAt() != before.remindAt()) Remind.begin(Main.this);
             if (!was && new Store(Main.this).hidden()) Remind.clear(Main.this);
             Widget.refresh(Main.this);
         }
