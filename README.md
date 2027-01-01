@@ -23,6 +23,7 @@ You need Android 8 or later.
 | To | Do this |
 |---|---|
 | Add a goal | Tap **+ Goal** and pick its end date |
+| Measure a goal | Give it steps, or a number such as 2 books |
 | Complete a goal | Tap its circle, in the app or on the widget |
 | Change a goal | Tap its text |
 | See completed goals | Tap **History** |
@@ -30,9 +31,10 @@ You need Android 8 or later.
 | Switch the widget's list | Tap its title: short, mid, long, plan |
 | Set the usual end date of a term, save or restore a backup | Open the settings |
 
-- **Reminder:** the slider turns amber in the last 7 days and red when a goal is overdue.
+- **Progress:** the knob is today and the filled part is what you have done. If the fill trails the knob, the goal says **Behind**.
+- **Reminders:** if you turn them on, you get one notification when 7 days are left and one on the last day. The slider also turns amber in the last 7 days and red when a goal is overdue.
 - **Linked:** the app and its widget share the same goals, so a change in one shows in the other.
-- **Private:** no account, no ads, no permissions. The app can't reach the internet.
+- **Private:** no account and no ads, and the app can't reach the internet. It asks only to send notifications, and only if you turn reminders on.
 - **Backup:** goals and photos are on your phone. Save a backup file now and then, and keep it private.
 
 ## Build it yourself
