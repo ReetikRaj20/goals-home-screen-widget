@@ -58,7 +58,7 @@ public class Rows extends RemoteViewsService {
             RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.goal_row);
             if (low) v.setViewPadding(R.id.row, 0, 0, 0, 0);
             for (int id : new int[] {R.id.words, R.id.struck, R.id.pale}) v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, narrow ? 13 : 15);
-            see(v, false, R.id.slider, R.id.days, R.id.days_soon, R.id.days_late);
+            see(v, false, R.id.work_line, R.id.slider, R.id.days, R.id.days_soon, R.id.days_late);
             if (examples()) {
                 String[] e = EXAMPLES[Store.index(view)][i];
                 v.setImageViewResource(R.id.tick, R.drawable.add_circle);
@@ -114,13 +114,18 @@ public class Rows extends RemoteViewsService {
         private void slider(RemoteViews v, JSONObject g, String text, long left, long late) {
             int kind = late > 0 ? 2 : left <= SOON ? 1 : 0, width = width();
             v.setTextViewText(DAYS[kind], text);
-            float used = late > 0 ? 1 : s.used(g), shift = Math.max(0, width - 14) * used;
+            double done = Store.progress(g); float used = late > 0 ? 1 : (float) s.used(g), shift = Math.max(0, width - 14) * used;
             see(v, true, R.id.slider, DAYS[kind]);
             for (int i = 0; i < 3; i++) see(v, i == kind, BARS[i]);
-            v.setProgressBar(BARS[kind], 1000, late > 0 ? 1000 : Math.round(1000 * (shift + 7) / Math.max(1, width)), false);
+            v.setProgressBar(BARS[kind], 1000, done >= 0 ? (int) Math.round(1000 * done) : late > 0 ? 1000 : Math.round(1000 * (shift + 7) / Math.max(1, width)), false);
             v.setImageViewResource(R.id.dot, DOTS[kind]);
             v.setViewPadding(R.id.shift, Math.round(shift * c.getResources().getDisplayMetrics().density), 0, 0, 0);
             v.setInt(R.id.words, "setMaxLines", low ? 1 : 2);
+            if (done < 0 || low) return;
+            boolean slow = s.behind(g);
+            String step = Store.step(g);
+            v.setTextViewText(R.id.work, narrow && slow ? Store.count(g).replaceFirst("^(\\S+) of (\\S+).*", "$1/$2") : join(Store.count(g), step));
+            see(v, true, R.id.work_line); see(v, slow, R.id.behind);
         }
 
         private RemoteViews plan(JSONArray r) {
