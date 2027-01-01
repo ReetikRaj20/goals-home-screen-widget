@@ -13,24 +13,25 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Reminders at 9 in the morning: when 7 days are left, on the last day, and on Sunday for the weekly review. */
+/** Reminders, once a day at the time that is set in the app: when 7 days are left, on the last day, and for the weekly review. */
 public class Remind extends BroadcastReceiver {
     static final String PERMISSION = "android.permission.POST_NOTIFICATIONS";
     private static final String CHANNEL = "deadlines";
-    private static final int HOUR = 9, REVIEW = 0; // goals count from 1
+    private static final int REVIEW = 0; // goals count from 1
 
     /** The alarm of the day, a restart of the phone, an update of the app, or a new time. */
     @Override public void onReceive(Context c, Intent i) { check(c); sync(c); }
 
     private static NotificationManager manager(Context c) { return (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE); }
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("reminders", Context.MODE_PRIVATE); }
-    private static boolean morning() { return Calendar.getInstance().get(Calendar.HOUR_OF_DAY) >= HOUR; }
+    private static int minutes() { Calendar now = Calendar.getInstance(); return now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE); }
+    private static boolean time(Store s) { return minutes() >= s.remindAt(); }
     static boolean allowed(Context c) {
         try { return (Boolean) NotificationManager.class.getMethod("areNotificationsEnabled").invoke(manager(c)); } // since Android 7.0
         catch (ReflectiveOperationException e) { return false; }
     }
-    /** Turned on: the first look is the next morning. */
-    static void begin(Context c) { if (morning()) prefs(c).edit().putLong("checked", Store.today()).apply(); }
+    /** Turned on, or set to another time: the next look is at that time, today if it is still ahead. */
+    static void begin(Context c) { prefs(c).edit().putLong("checked", time(new Store(c)) ? Store.today() : 0).apply(); }
     static void clear(Context c) { manager(c).cancelAll(); }
 
     /** Takes back what no longer holds, and sets the next alarm. */
@@ -43,14 +44,14 @@ public class Remind extends BroadcastReceiver {
         PendingIntent me = PendingIntent.getBroadcast(c, 0, new Intent(c, Remind.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         if (!s.s.optBoolean("remind")) { alarms.cancel(me); return; }
         Calendar next = Calendar.getInstance();
-        if (morning()) next.add(Calendar.DAY_OF_MONTH, 1);
-        next.set(Calendar.HOUR_OF_DAY, HOUR); next.set(Calendar.MINUTE, 0); next.set(Calendar.SECOND, 0);
+        if (time(s)) next.add(Calendar.DAY_OF_MONTH, 1);
+        next.set(Calendar.HOUR_OF_DAY, s.remindAt() / 60); next.set(Calendar.MINUTE, s.remindAt() % 60); next.set(Calendar.SECOND, 0);
         alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.getTimeInMillis(), me);
     }
 
     private static void check(Context c) {
         Store s = new Store(c);
-        if (!s.s.optBoolean("remind") || !morning() || prefs(c).getLong("checked", 0) == Store.today() || !allowed(c)) return;
+        if (!s.s.optBoolean("remind") || !time(s) || prefs(c).getLong("checked", 0) == Store.today() || !allowed(c)) return;
         JSONObject told, now = new JSONObject();
         try { told = new JSONObject(prefs(c).getString("told", "{}")); } catch (JSONException e) { told = new JSONObject(); }
         JSONArray all = s.s.optJSONArray("items");
@@ -63,8 +64,8 @@ public class Remind extends BroadcastReceiver {
             Store.put(now, key, mark);
         }
         if (s.review()) {
-            String mark = String.valueOf(Store.sunday());
-            if (!mark.equals(told.optString("review")) && Store.today() - Store.sunday() <= 1) review(c); // on Monday if the phone was off
+            String mark = String.valueOf(s.reviewStart());
+            if (!mark.equals(told.optString("review")) && Store.today() - s.reviewStart() <= 1) review(c); // a day later if the phone was off
             Store.put(now, "review", mark);
         }
         prefs(c).edit().putString("told", now.toString()).putLong("checked", Store.today()).apply();
