@@ -72,6 +72,9 @@ public class Widget extends AppWidgetProvider {
         f.setTimeZone(TimeZone.getTimeZone("UTC"));
         return f.format(new Date(day * 86400000L));
     }
+    /** The phone's text size, as far as a widget has room for it. The layouts set type in dp, and the lists and notes grow by this. */
+    static float type(Context c) { return Math.min(1.2f, Math.max(0.9f, c.getResources().getConfiguration().fontScale)); }
+    static void size(RemoteViews v, float dp, int... ids) { for (int id : ids) v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_DIP, dp); }
     private static String now(String pattern) { return new SimpleDateFormat(pattern, Locale.getDefault()).format(new Date()); }
     private static void see(RemoteViews v, boolean on, int... ids) { for (int id : ids) v.setViewVisibility(id, on ? View.VISIBLE : View.GONE); }
     /** The largest of 34, 28 and 20 that fits. */
@@ -80,15 +83,16 @@ public class Widget extends AppWidgetProvider {
     static RemoteViews draw(Context c, int W, int H) {
         Store s = new Store(c);
         boolean broad = W >= 250, high = H >= 280, wide = broad && !high, large = broad && high, small = !broad && !high;
-        float px = c.getResources().getDisplayMetrics().density;
+        float px = c.getResources().getDisplayMetrics().density, type = type(c);
         int room = W - 40, left = wide ? Math.round((room - 20) * 0.42f) : room;
-        boolean low = small && H < 240; // the list has room for one short row
-        if (s.hidden()) return calendar(c, wide, small && H < 230, wide ? room - 20 - left : room, wide ? H - 40 : H - 180, px);
+        boolean low = small && H < 240, flat = small && H < 190, tiny = H < 150; // room for one short row, for its words alone, for no buttons
+        if (s.hidden()) return calendar(c, wide, tiny, small && H < 230, wide ? room - 20 - left : room, wide ? H - 40 : H - 180, px);
 
         String view = s.view();
         boolean plan = "plan".equals(view) && s.pages() > 0, past = "history".equals(view);
         if (!plan && !past) view = Store.TERMS[Store.index(view)];
         RemoteViews v = new RemoteViews(c.getPackageName(), large ? R.layout.large : wide ? R.layout.wide : high ? R.layout.tall : R.layout.small);
+        size(v, 13 * type, R.id.note, R.id.note_late, R.id.from, R.id.to, R.id.to_late, R.id.empty);
         String hero, note = "";
         boolean late = false; // the note in red
         int at = plan ? 3 : past ? -1 : Store.index(view);
@@ -101,7 +105,7 @@ public class Widget extends AppWidgetProvider {
             hero = page.optString("name");
             String when = s.when(page), more = page.optString("note");
             note = when.isEmpty() ? more : more.isEmpty() ? when : when + " · " + more;
-            if (note.length() * 7 > left && !when.isEmpty()) note = when;
+            if (note.length() * 7 * type > left && !when.isEmpty()) note = when;
             v.setTextViewText(R.id.count, (s.page() + 1) + " of " + s.pages());
         } else if (past) {
             List<JSONObject> all = s.completed();
@@ -119,18 +123,18 @@ public class Widget extends AppWidgetProvider {
             Long next = null;
             List<JSONObject> goals = s.goals(view);
             for (JSONObject g : goals) if (!Store.done(g)) { open++; Long d = s.due(g); if (s.late(g) > 0) over++; else if (d != null && (next == null || d < next)) next = d; }
-            hero = goals.isEmpty() ? "No goals yet" : open == 0 ? "All done" : open + " to do";
+            hero = goals.isEmpty() ? ((large ? room - 108 : left) < 140 ? "No goals" : "No goals yet") : open == 0 ? "All done" : open + " to do";
             long days = next == null ? 0 : next - Store.today();
             String soon = next == null ? "" : days == 0 ? "next: today" : "next in " + Store.span(Store.today(), next, true);
-            note = over > 0 ? over + " overdue" + (soon.isEmpty() || left < 180 ? "" : " · " + soon) : soon.isEmpty() ? "" : "N" + soon.substring(1);
+            note = over > 0 ? over + " overdue" + (soon.isEmpty() || (over + " overdue · " + soon).length() * 7.2f * type > (large ? room : left) ? "" : " · " + soon) : soon.isEmpty() ? "" : "N" + soon.substring(1);
             late = over > 0;
         }
-        v.setTextViewText(R.id.hero, hero);
-        v.setTextViewTextSize(R.id.hero, TypedValue.COMPLEX_UNIT_SP, heroSize(hero, large ? room - 108 : left, large ? 34 : 28));
+        v.setTextViewText(R.id.hero, hero); see(v, !flat, R.id.hero); see(v, !tiny, R.id.foot);
+        v.setTextViewTextSize(R.id.hero, TypedValue.COMPLEX_UNIT_DIP, heroSize(hero, large ? room - 108 : left, large ? 34 : 28));
         v.setTextViewText(R.id.note, note); v.setTextViewText(R.id.note_late, note);
         boolean noted = !note.isEmpty() && !low && (wide ? H > 150 : !past);
         see(v, noted && !late, R.id.note); see(v, noted && late, R.id.note_late);
-        see(v, past && (high || H > 190), R.id.road); see(v, past, R.id.ends); // the share of goals done on time
+        see(v, past && (high || H > 190), R.id.road); see(v, past && !tiny, R.id.ends); // the share of goals done on time
         boolean two = large || left >= 130; // room for the button beside Add
         see(v, !plan && !past, R.id.add); see(v, past, R.id.all);
         see(v, !plan && !past && two, R.id.history); see(v, past, R.id.back);
@@ -146,7 +150,7 @@ public class Widget extends AppWidgetProvider {
         }
 
         int list = wide ? room - 20 - left : room;
-        v.setRemoteAdapter(R.id.list, new Intent(c, Rows.class).setData(Uri.parse("rows:" + view + "/" + list + (low ? "/low" : ""))));
+        v.setRemoteAdapter(R.id.list, new Intent(c, Rows.class).setData(Uri.parse("rows:" + view + "/" + list + (flat ? "/flat" : low ? "/low" : ""))));
         v.setTextViewText(R.id.empty, past ? "No goals done yet" : "This page is empty");
         v.setEmptyView(R.id.list, R.id.empty);
         v.setPendingIntentTemplate(R.id.list, PendingIntent.getActivity(c, 1, new Intent(c, Tap.class), OPEN));
@@ -160,11 +164,11 @@ public class Widget extends AppWidgetProvider {
     }
 
     /** Private mode: today and the month, nothing on goals. */
-    private static RemoteViews calendar(Context c, boolean wide, boolean low, int w, int h, float px) {
+    private static RemoteViews calendar(Context c, boolean wide, boolean tiny, boolean low, int w, int h, float px) {
         RemoteViews v = new RemoteViews(c.getPackageName(), wide ? R.layout.hidden_wide : R.layout.hidden);
         v.setTextViewText(R.id.week, now(w < 130 ? "EEE" : "EEEE")); v.setTextViewText(R.id.day, now("d")); v.setTextViewText(R.id.month, now("MMMM"));
         v.setOnClickPendingIntent(R.id.root, app(c, "open")); v.setOnClickPendingIntent(R.id.eye, app(c, "unlock"));
-        see(v, !low, R.id.dots);
+        see(v, !low, R.id.dots); see(v, !tiny, R.id.month); size(v, tiny ? 30 : 48, R.id.day);
         if (low) return v;
         Calendar k = Calendar.getInstance();
         int today = k.get(Calendar.DAY_OF_MONTH), n = k.getActualMaximum(Calendar.DAY_OF_MONTH);
