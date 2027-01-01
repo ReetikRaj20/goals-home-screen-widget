@@ -1,44 +1,81 @@
 # My Goals
 
-A simple Android app for short, mid and long term goals, with a Home screen widget. Every goal has its own deadline, its own slider and its own time left, such as "1 yr 2 mon 10 days", and counts down by itself. A Plan tab keeps your weekly plan at hand, and a Journal tab holds notes, tables, files and monthly photos.
+An Android app and Home screen widget for your short, mid and long term goals. It counts down to each deadline by itself, shows whether you are ahead or behind, and asks you once a week what still matters.
 
 [![Download the Android app](docs/download.svg)](https://github.com/ReetikRaj20/goals-home-screen-widget/releases/latest/download/MyGoals.apk)
 
-For Android 8 or later. Free, and it works offline.
+For Android 8 or later. Free, no account, and it works offline.
 
 ![Goals, history and private views](docs/overview.svg)
 
-## Install the app
+## Examples
 
-You need Android 8 or later.
+| Your goal | Set it up as | What you then see |
+|---|---|---|
+| Update my CV | An end date | "1 mon 12 days left", counting down |
+| Read 12 books | **A number**: out of 12 books | "3 of 12 books". Tap **+** after each book |
+| Run a half marathon | **Steps**: Buy shoes, Run 5 km, Run 10 km, Race day | The next step. Tick it and the one after shows |
+
+## Ahead or behind?
+
+On a goal with steps or a number, the knob is today and the filled part is what you have done.
+
+![How to read a goal: ahead, behind, the last 7 days and overdue](docs/progress.svg)
+
+You can tick a step or tap **+** on the widget too, without opening the app. Tapped by mistake? The arrow beside it undoes it.
+
+## The weekly review
+
+Once a week the app goes through your open goals, and you decide on each: keep it, move the date, done, or drop it.
+
+![Decide on each goal, say why, and look back in the journal](docs/review.svg)
+
+## Reminders
+
+They are off until you turn them on. You pick the time, and the day of the review, in the settings.
+
+| When | The notification |
+|---|---|
+| 7 days before a deadline | **7 days left**: Read 12 books (9 of 12 books) |
+| On the last day | **Last day**: Update my CV |
+| On your review day | **Weekly review**: Two minutes to keep, move or drop your goals |
+
+While your goals are hidden, a reminder does not name the goal.
+
+## Plan and journal
+
+![A plan for the week, and a journal with monthly photos](docs/plan-and-journal.svg)
+
+**Plan** opens on today's page, such as a gym day or a study routine. **Journal** holds notes, tables, files and monthly photos, and sets two months side by side.
+
+## Install
 
 1. On your phone, download **[MyGoals.apk](https://github.com/ReetikRaj20/goals-home-screen-widget/releases/latest/download/MyGoals.apk)**.
 2. Open it and allow the install. On a Samsung, turn off **Auto Blocker** for the install if it gets in the way.
 3. In the app, open the settings at the top right and tap **Add the widget to the Home screen**.
 
-## How it works
+To update, install the new version over the old one. Your goals stay.
+
+## How to
 
 ![Add a goal, count down, done on time or overdue, then history](docs/how-it-works.svg)
 
 | To | Do this |
 |---|---|
 | Add a goal | Tap **+ Goal** and pick its end date |
-| Measure a goal | Give it steps, or a number such as 2 books |
-| Tick a step, or add one | Tap its box or **+**, in the app or on the widget. The arrow undoes it |
+| Change a goal, or give it steps | Tap its text |
 | Complete a goal | Tap its circle, in the app or on the widget |
-| Change a goal | Tap its text |
-| See completed goals | Tap **History** |
-| Hide everything | Tap the eye. Your fingerprint or phone PIN shows it again |
-| Switch the widget's list | Tap its title: short, mid, long, plan |
-| Set the usual end date of a term, save or restore a backup | Open the settings |
+| See what you finished, on time or late | Tap **History** |
+| Hide everything before you hand over your phone | Tap the eye. Your fingerprint or phone PIN shows it again |
+| Switch the widget's list | Tap its title, or a tab on the large widget |
+| Start a review now | Open the settings and tap **Start a weekly review** |
+| Save or restore a backup | Open the settings |
 
-- **Progress:** the knob is today and the filled part is what you have done. If the fill trails the knob, the goal says **Behind**.
-- **Weekly review:** once a week the app goes through your open goals one by one: keep, move the date, done or drop. Your answers go into the journal.
-- **Reminders:** if you turn them on, you get one notification when 7 days are left, one on the last day, and one for the weekly review. Pick the day and time in the settings. The slider also turns amber in the last 7 days and red when a goal is overdue.
-- **Fits:** the app and the widget follow the text size that you set on your phone.
-- **Linked:** the app and its widget share the same goals, so a change in one shows in the other.
-- **Private:** no account and no ads, and the app can't reach the internet. It asks only to send notifications, and only if you turn reminders on.
-- **Backup:** goals and photos are on your phone. Save a backup file now and then, and keep it private.
+## Your data
+
+- **Private:** no account, no ads, and the app can't reach the internet. The only permission it asks you for is to send notifications.
+- **On your phone:** the app keeps your goals and photos there and sends them nowhere. If Android's own backup is on, your Google account may hold a copy of the app's data.
+- **Backup:** don't rely on that copy. Save a backup file now and then, and keep it private.
 
 ## Build it yourself
 
@@ -46,13 +83,11 @@ The source is in [`app`](app): plain Java and web pages, with no libraries. [`ap
 
 ## The Claude widget
 
-If you use the [Claude app](https://claude.ai), the goals widget also works inside it, without the APK.
+An earlier, simpler version of the widget runs inside the [Claude app](https://claude.ai), without the APK. It has no steps, reminders or weekly review, and it keeps its own goals.
 
 1. Download [`widget.js`](widget.js) and [`widget.json`](widget.json).
 2. Attach both to a new Claude chat and send: *"Make this my Android Home screen widget, and keep the code as it is."*
 3. Open the chat on your phone and tap **Add to home screen**.
-
-It keeps its own goals, apart from the app's. For one list everywhere, and for your plan and journal, use the app and the widget that comes with it.
 
 ## License
 
