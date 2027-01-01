@@ -24,6 +24,7 @@ You need Android 8 or later.
 |---|---|
 | Add a goal | Tap **+ Goal** and pick its end date |
 | Measure a goal | Give it steps, or a number such as 2 books |
+| Tick a step, or add one | Tap its box or **+**, in the app or on the widget. The arrow undoes it |
 | Complete a goal | Tap its circle, in the app or on the widget |
 | Change a goal | Tap its text |
 | See completed goals | Tap **History** |
@@ -52,3 +53,7 @@ If you use the [Claude app](https://claude.ai), the goals widget also works insi
 3. Open the chat on your phone and tap **Add to home screen**.
 
 It keeps its own goals, apart from the app's. For one list everywhere, and for your plan and journal, use the app and the widget that comes with it.
+
+## License
+
+[MIT](LICENSE). You are free to use, change and share it.
