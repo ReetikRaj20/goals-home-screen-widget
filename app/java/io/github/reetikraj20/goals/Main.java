@@ -112,7 +112,11 @@ public class Main extends Activity {
     private final class Phone {
         @JavascriptInterface public String get() { return Store.read(Main.this); }
         @JavascriptInterface public void set(String text) {
-            try { JSONObject now = new JSONObject(text); String w = new Store(Main.this).s.optString("widget"); if (!w.isEmpty()) now.put("widget", w); text = now.toString(); } catch (org.json.JSONException e) { return; }
+            try {
+                JSONObject now = new JSONObject(text), old = new Store(Main.this).s;
+                for (String k : new String[] {"widget", "widgetTerm", "widgetPage", "widgetPageDay"}) if (old.has(k)) now.put(k, old.get(k)); // the widget's own place
+                text = now.toString();
+            } catch (org.json.JSONException e) { return; }
             Store.write(Main.this, text);
             Widget.refresh(Main.this);
         }
