@@ -19,15 +19,17 @@ const I = {
 const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`, $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 // The phone side. In a browser, localStorage takes its place.
-const phone = window.Phone ?? { get: () => localStorage.getItem('goals') ?? '', set: s => localStorage.setItem('goals', s), unlock: () => App.unlocked(), pin() {}, remind: () => App.reminded(true), mayRemind: () => true, saveBegin() {}, saveChunk() {}, saveEnd() {}, openFile() {} };
+const phone = window.Phone ?? { get: () => localStorage.getItem('goals') ?? '', set: s => localStorage.setItem('goals', s), unlock: () => App.unlocked(), pin() {}, remind: () => App.reminded(true), mayRemind: () => true, scale: () => 1, saveBegin() {}, saveChunk() {}, saveEnd() {}, openFile() {} };
 
+// The phone's text size. All type is in rem, so the layout knows it.
+const size = d => { d.documentElement.style.fontSize = 16 * Math.min(2, Math.max(0.8, phone.scale())) + 'px'; };
 // Days are whole numbers: the count of days since 1 January 1970
 const today = () => { const d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5; };
 const toDay = s => (s ? Date.parse(s + 'T00:00:00Z') / 864e5 : null), toText = d => (d == null ? '' : new Date(d * 864e5).toISOString().slice(0, 10));
 const date = d => { const x = new Date(d * 864e5), same = x.getUTCFullYear() === new Date().getFullYear(); return x.toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC', ...(same ? {} : { year: 'numeric' }) }); };
-// The time between two days in years, months and days of the calendar: "1 year 2 months 3 days". The same rule as Store.span()
+// The time between two days in years, months and days of the calendar: "1 yr 2 mon 3 days". The same rule as Store.span()
 const addMonths = (d, n) => { const x = new Date(d * 864e5), y = x.getUTCFullYear(), m = x.getUTCMonth() + n; return Date.UTC(y, m, Math.min(x.getUTCDate(), new Date(Date.UTC(y, m + 1, 0)).getUTCDate())) / 864e5; };
-const span = (a, b) => { let m = 0; while (addMonths(a, m + 1) <= b) m++; const n = (v, w) => (v ? [v + ' ' + w + (v === 1 ? '' : 's')] : []), t = [...n(Math.floor(m / 12), 'year'), ...n(m % 12, 'month'), ...n(b - addMonths(a, m), 'day')]; return t.join(' ') || '0 days'; };
+const span = (a, b) => { let m = 0; while (addMonths(a, m + 1) <= b) m++; const d = b - addMonths(a, m), n = (v, w) => (v ? [v + ' ' + w] : []), t = [...n(Math.floor(m / 12), 'yr'), ...n(m % 12, 'mon'), ...n(d, d === 1 ? 'day' : 'days')]; return t.join(' ') || '0 days'; };
 
 let S, view = 'goals', tab = null, page = null, undo = null, timer;
 const fresh = () => ({ v: 1, items: [], ends: { short: null, mid: null, long: null }, start: null, began: today(), term: 'short', hidden: false, next: 1, remind: null, plan: PLAN });
@@ -55,7 +57,7 @@ const goalRow = g => { const l = late(g), done = g.doneOn != null, n = left(g), 
   const say = done ? (l ? span(d, g.doneOn) + ' late' : 'Done ' + date(g.doneOn)) : l ? span(d, today()) + ' overdue' : n == null ? '' : n ? span(today(), d) + ' left' : 'Last day', cls = l ? 'red' : soon ? 'soonly' : 'soft';
   const u = l ? 1 : used(g), p = progress(g);
   const slider = done || d == null ? '' : `<div class="sl ${l ? 'r' : soon ? 's' : ''}" role="img" aria-label="${say}${p == null ? '' : ', ' + count(g) + ' done'}"><i style="width:${(p ?? u) * 100}%"></i><b style="left:calc(${u} * (100% - 18px))"></b></div><div class="ln soft"><span>${g.created != null ? 'Added ' + date(g.created) : date(from(g))}</span><span>By ${date(d)}</span></div>`;
-  return `<div class="row g"><button class="ck ${done ? 'd' : l ? 'o' : ''}" data-tick="${g.id}" aria-label="${done ? 'Done' : l ? 'Overdue' : 'Not done'}: ${esc(g.words)}" aria-pressed="${done}"><b>${done ? icon('check') : l ? icon('flag') : ''}</b></button><div class="md"><button class="tx" data-edit="${g.id}"><div class="ln"><span class="soft">${g.title ? esc(g.title) : TERMS[g.term][0] + ' term'}</span><span class="${cls}" style="white-space:nowrap">${say}</span></div><div class="${done ? 'done' : ''}">${esc(g.words)}</div>${slider}</button>${work(g)}</div><button class="ic x" data-del="${g.id}" aria-label="${done ? 'Clear from the list' : 'Delete'}: ${esc(g.words)}">${icon('x')}</button></div>`; };
+  return `<div class="row g"><button class="ck ${done ? 'd' : l ? 'o' : ''}" data-tick="${g.id}" aria-label="${done ? 'Done' : l ? 'Overdue' : 'Not done'}: ${esc(g.words)}" aria-pressed="${done}"><b>${done ? icon('check') : l ? icon('flag') : ''}</b></button><div class="md"><button class="tx" data-edit="${g.id}"><div class="ln"><span class="soft ti">${g.title ? esc(g.title) : TERMS[g.term][0] + ' term'}</span><span class="${cls}">${say}</span></div><div class="${done ? 'done' : ''}">${esc(g.words)}</div>${slider}</button>${work(g)}</div><button class="ic x" data-del="${g.id}" aria-label="${done ? 'Clear from the list' : 'Delete'}: ${esc(g.words)}">${icon('x')}</button></div>`; };
 const pastRow = g => { const l = late(g); return `<div class="row"><div class="tx" style="padding-left:14px"><span class="${l ? 'red' : 'soft'}">${l ? span(due(g), g.doneOn) + ' late · ' : ''}${g.title ? esc(g.title) + ' · ' : ''}${TERMS[g.term][0]} term</span>${esc(g.words)}<span class="soft">${g.created != null ? 'Written ' + date(g.created) + ' · d' : 'D'}one ${date(g.doneOn)}</span></div><button class="ic x" data-gone="${g.id}" aria-label="Delete for good: ${esc(g.words)}">${icon('x')}</button></div>`; };
 const head = t => `<div class="top"><h1>${t}</h1><button class="ic" data-do="hide" aria-label="Hide everything">${icon('eye')}</button><button class="ic" data-do="settings" aria-label="Settings">${icon('gear')}</button></div>`;
 const drawGoals = () => {
@@ -71,7 +73,7 @@ const todayPage = () => { const wd = new Date().getDay(), wait = p => Math.min(.
 const drawPlan = () => {
   const i = Math.min(page ?? todayPage(), S.plan.length - 1), p = S.plan[i], now = p?.days?.includes(new Date().getDay());
   return head('Plan') + `<div class="seg">${S.plan.map((q, n) => `<button data-page="${n}" class="${n === i ? 'on' : ''}">${esc(q.days?.length === 1 ? WEEK[q.days[0]] : q.name)}</button>`).join('')}</div>`
-    + (p ? `<div class="sp" style="align-items:center;margin:0 4px 12px"><div><div class="big" style="font-size:28px">${esc(p.name)}</div><span class="soft">${[now && 'Today', p.note].filter(Boolean).map(esc).join(' · ')}</span></div><button class="btn" data-do="page" data-i="${i}">Edit</button></div><div class="list">${p.rows.map(([a, b, c]) => `<div class="p"><div class="sp"><b>${esc(a)}</b><em>${esc(b)}</em></div>${c ? `<div class="soft">${esc(c)}</div>` : ''}</div>`).join('') || '<div class="none">This page is empty.</div>'}</div>` : '<div class="none">Add a page for a day, a routine or your notes.</div>');
+    + (p ? `<div class="sp" style="align-items:center;margin:0 4px 12px"><div><div class="big" style="font-size:min(1.75rem,9vw)">${esc(p.name)}</div><span class="soft">${[now && 'Today', p.note].filter(Boolean).map(esc).join(' · ')}</span></div><button class="btn" data-do="page" data-i="${i}">Edit</button></div><div class="list">${p.rows.map(([a, b, c]) => `<div class="p"><div class="sp"><b>${esc(a)}</b><em>${esc(b)}</em></div>${c ? `<div class="soft">${esc(c)}</div>` : ''}</div>`).join('') || '<div class="none">This page is empty.</div>'}</div>` : '<div class="none">Add a page for a day, a routine or your notes.</div>');
 };
 const draw = () => {
   $('lock').hidden = !S.hidden;
@@ -81,9 +83,10 @@ const draw = () => {
   if (!j) $('main').innerHTML = `<section>${view === 'plan' ? drawPlan() : drawGoals()}</section>`;
   $('fab').hidden = j || (view === 'goals' && tab === 'history'); $('fab').innerHTML = icon('plus') + (view === 'plan' ? 'Page' : 'Goal');
   $('nav').innerHTML = [['goals', 'goal', 'Goals'], ['plan', 'plan', 'Plan'], ['journal', 'book', 'Journal']].map(([a, b, c]) => `<button data-view="${a}" class="${a === view ? 'on' : ''}">${icon(b)}${c}</button>`).join('');
+  const s = $('main').querySelector('.seg'), on = s?.querySelector('.on'); if (on) s.scrollLeft = on.offsetLeft - (s.clientWidth - on.offsetWidth) / 2;
 };
 const drawLock = () => { const d = new Date(), n = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(), blank = (new Date(d.getFullYear(), d.getMonth(), 1).getDay() + 6) % 7;
-  $('lock').innerHTML = `<div class="in"><div class="soft" style="font-size:18px">${d.toLocaleDateString(undefined, { weekday: 'long' })}</div><div style="font-size:72px;font-weight:700;line-height:1.1">${d.getDate()}</div><div style="font-size:22px;font-weight:600">${d.toLocaleDateString(undefined, { month: 'long' })}</div><div id="dots">${'<i class="no"></i>'.repeat(blank)}${Array.from({ length: n }, (_, i) => `<i class="${i + 1 === d.getDate() ? 'to' : i + 1 < d.getDate() ? 'pa' : ''}"></i>`).join('')}</div><button class="btn wide" data-do="unlock">Unlock</button></div>`; };
+  $('lock').innerHTML = `<div class="in"><div class="soft" style="font-size:1.125rem">${d.toLocaleDateString(undefined, { weekday: 'long' })}</div><div style="font-size:min(4.5rem,24vw);font-weight:700;line-height:1.1">${d.getDate()}</div><div style="font-size:1.375rem;font-weight:600">${d.toLocaleDateString(undefined, { month: 'long' })}</div><div id="dots">${'<i class="no"></i>'.repeat(blank)}${Array.from({ length: n }, (_, i) => `<i class="${i + 1 === d.getDate() ? 'to' : i + 1 < d.getDate() ? 'pa' : ''}"></i>`).join('')}</div><button class="btn wide" data-do="unlock">Unlock</button></div>`; };
 
 // Sheets
 const stepRow = (x = {}) => `<div class="st" data-on="${x.on ?? ''}"><button type="button" class="ck ${x.on != null ? 'd' : ''}" data-st="1" aria-label="Step done" aria-pressed="${x.on != null}"><b>${icon('check')}</b></button><input class="sw" maxlength="120" placeholder="A small next step" aria-label="Step" value="${esc(x.w)}" autocomplete="off"><button type="button" class="ic x" data-rmst="1" aria-label="Remove this step">${icon('x')}</button></div>`;
@@ -165,6 +168,7 @@ document.addEventListener('submit', e => { e.preventDefault(); const f = e.targe
   if (kind === 'dates') { for (const k in TERMS) { const d = toDay(v[k]); if (d !== end(k)) S.ends[k] = d; } const s = toDay(v.start); if (s !== (S.start ?? S.began)) { for (const k in TERMS) S.ends[k] ??= end(k); S.start = s; } }
   close(); save(); });
 // Files in the journal open in another app on the phone
+$('journal').addEventListener('load', () => { const d = $('journal').contentDocument; if (d) size(d); });
 $('journal').addEventListener('load', () => $('journal').contentDocument?.addEventListener('click', async e => { const a = e.target.closest('a[target=_blank]'); if (!a || !window.Phone) return; e.preventDefault(); try { const b = await (await fetch(a.href)).blob(); phone.openFile(a.textContent.replace(/^Open /, ''), b.type, await b64(b)); } catch { snack('This file can’t be opened.'); } }));
 
 // Called by the phone
@@ -176,4 +180,4 @@ const App = window.App = {
   reminded(ok) { S.remind = ok; save(); if (!$('shade').hidden) settings(); snack(ok ? 'Reminders are on.' : 'Notifications are not allowed for this app.'); },
   say: t => snack(t), backup, restore,
 };
-load(); phone.set(JSON.stringify(S)); draw();
+size(document); load(); phone.set(JSON.stringify(S)); draw();
